@@ -35,7 +35,7 @@ except Exception:
 # --- ÖNCE ortamı sandbox'a çevir (core.paths importundan ÖNCE şart) ---
 PROJE = Path(__file__).resolve().parent.parent
 TEST = PROJE / "test"
-SANDBOX = TEST / "sandbox_home"
+SANDBOX = PROJE / "test" / f"sandbox_{Path(__file__).stem}"
 VERI = TEST / "verileri"
 EXCEL = VERI / "fake_siparisler.xlsx"
 LOGO = VERI / "fake_logo.png"

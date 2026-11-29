@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 PROJE = Path(__file__).resolve().parent.parent
-SANDBOX = PROJE / "test" / "sandbox_home"
+SANDBOX = PROJE / "test" / f"sandbox_{Path(__file__).stem}"
 CIKTI = PROJE / "ui_goruntuleri"
 
 os.environ["LOCALAPPDATA"] = str(SANDBOX / "AppData" / "Local")

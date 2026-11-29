@@ -26,7 +26,7 @@ from pathlib import Path
 
 PROJE = Path(__file__).resolve().parent.parent
 TEST = PROJE / "test"
-SANDBOX = TEST / "sandbox_home"
+SANDBOX = PROJE / "test" / f"sandbox_{Path(__file__).stem}"
 VERI = TEST / "verileri"
 EXCEL = VERI / "karmasik_20000.xlsx"
 SONUC = TEST / "sonuc_karmasik.json"

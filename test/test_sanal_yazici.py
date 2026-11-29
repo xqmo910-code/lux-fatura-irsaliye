@@ -13,7 +13,7 @@ import threading
 from pathlib import Path
 
 PROJE = Path(__file__).resolve().parent.parent
-SANDBOX = PROJE / "test" / "sandbox_home"
+SANDBOX = PROJE / "test" / f"sandbox_{Path(__file__).stem}"
 os.environ["LOCALAPPDATA"] = str(SANDBOX / "AppData" / "Local")
 os.environ["APPDATA"] = str(SANDBOX / "AppData" / "Roaming")
 os.environ["USERPROFILE"] = str(SANDBOX)
