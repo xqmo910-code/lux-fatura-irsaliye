@@ -26,6 +26,12 @@ import sys
 import time
 from pathlib import Path
 
+# Windows konsolu cp1252'dir; Türkçe yazdırma patlar -> UTF-8'e zorla
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
 # --- ÖNCE ortamı sandbox'a çevir (core.paths importundan ÖNCE şart) ---
 PROJE = Path(__file__).resolve().parent.parent
 TEST = PROJE / "test"

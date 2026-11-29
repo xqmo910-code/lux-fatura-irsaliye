@@ -22,6 +22,7 @@ jobs:
       - name: Devasa sahte veri testi (5000 Excel + 400 PDF)
         env:
           QT_QPA_PLATFORM: offscreen
+          PYTHONUTF8: "1"
         run: python test/test_dev_veri.py --pdf-siparis 200
       - name: PyInstaller ile .exe uret
         run: pyinstaller --onefile --windowed --name LuxFaturaIrsaliye main.py
