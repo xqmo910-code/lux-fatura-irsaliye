@@ -7,8 +7,8 @@ from pathlib import Path
 
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QDesktopServices
-from PyQt6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QMessageBox,
-                             QPushButton, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QMessageBox,
+                             QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
 from core import db
 from core.paths import PDF_OUTPUT
@@ -48,6 +48,50 @@ class SecimKarti(QFrame):
 
 def _dosya_adi(siparis_no):
     return re.sub(r"[^0-9A-Za-zçÇğĞıİöÖşŞüÜ\-_]", "_", str(siparis_no))
+
+
+def _shell_print(yol):
+    """Windows: PDF'yi varsayılan yazıcıya gönderir. Dönüş: ShellExecuteW sonucu (>32 = OK)."""
+    import ctypes
+    return int(ctypes.windll.shell32.ShellExecuteW(None, "print", str(yol), None, None, 0))
+
+
+class KopyaDialog(QDialog):
+    """'Kaç kopya?' sorusu. Kağıt boyutu otomatik (A4), sayfa seçimi yok."""
+
+    def __init__(self, belge_sayisi, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Yazdırma")
+        self.setMinimumSize(420, 220)
+        self.belge_sayisi = belge_sayisi
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel(f"{belge_sayisi} belge yazdırılacak."))
+        layout.addWidget(QLabel("Kağıt boyutu otomatik (A4)."))
+        form = QFormLayout()
+        self.kopya = QSpinBox()
+        self.kopya.setRange(1, 99)
+        self.kopya.setValue(1)
+        self.kopya.setMinimumHeight(48)
+        form.addRow("Kaç kopya?", self.kopya)
+        layout.addLayout(form)
+        self.toplam = QLabel("")
+        layout.addWidget(self.toplam)
+        self.kopya.valueChanged.connect(self._toplam_guncelle)
+        self._toplam_guncelle()
+        satir = QHBoxLayout()
+        vazgec = QPushButton("Vazgeç")
+        vazgec.setMinimumHeight(48)
+        vazgec.clicked.connect(self.reject)
+        basla = QPushButton("Yazdır")
+        basla.setMinimumHeight(48)
+        basla.clicked.connect(self.accept)
+        satir.addWidget(vazgec)
+        satir.addWidget(basla)
+        layout.addLayout(satir)
+        self.setLayout(layout)
+
+    def _toplam_guncelle(self):
+        self.toplam.setText(f"Toplam {self.belge_sayisi * self.kopya.value()} sayfa basılacak.")
 
 
 def _klasor_ac(yol):
@@ -142,7 +186,7 @@ class BelgeBasWidget(QWidget):
         klasor_btn.clicked.connect(lambda: _klasor_ac(klasor))
         yazici_btn = QPushButton("Yazıcıya Gönder")
         yazici_btn.setMinimumHeight(48)
-        yazici_btn.clicked.connect(lambda: self._yazdir(pdf_yollar))
+        yazici_btn.clicked.connect(lambda: self._kopya_sor_ve_yazdir(pdf_yollar))
         kapat = QPushButton("Kapat")
         kapat.setMinimumHeight(48)
         kapat.clicked.connect(dlg.accept)
@@ -153,16 +197,23 @@ class BelgeBasWidget(QWidget):
         dlg.setLayout(layout)
         dlg.exec()
 
-    def _yazdir(self, pdf_yollar):
-        """Varsayılan yazıcıya gönderir.
+    def _kopya_sor_ve_yazdir(self, pdf_yollar):
+        dlg = KopyaDialog(len(pdf_yollar), self)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        self._yazdir(pdf_yollar, dlg.kopya.value())
+
+    def _yazdir(self, pdf_yollar, kopya=1):
+        """Her belgeyi 'kopya' kez varsayılan yazıcıya gönderir.
         Windows: ShellExecuteW 'print' fiili (PyQt6'da QtPdf modülü yoktur).
         DEV-ONLY Linux yedeği: PDF'yi varsayılan programla açar."""
+        kopya = max(1, int(kopya))
         if sys.platform == "win32":
-            import ctypes
             for yol in pdf_yollar:
-                sonuc = ctypes.windll.shell32.ShellExecuteW(None, "print", str(yol), None, None, 0)
-                if int(sonuc) <= 32:
-                    QMessageBox.warning(self, "Yazıcı Hatası", f"Yazdırılamadı: {yol}")
+                for _ in range(kopya):
+                    if _shell_print(yol) <= 32:
+                        QMessageBox.warning(self, "Yazıcı Hatası", f"Yazdırılamadı: {yol}")
+                        return
             return
         for yol in pdf_yollar:
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(yol)))

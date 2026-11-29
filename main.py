@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QApplication, QMessageBox
 from core import db
 from core.paths import ensure_dirs
 from ui.ayarlar import FirmaDialog
-from ui.main_window import MainWindow
+from ui.main_window import MainWindow, STIL
 
 
 def main():
@@ -14,7 +14,7 @@ def main():
     db.init_db()
     app = QApplication(sys.argv)
     app.setApplicationName("LuxFaturaIrsaliye")
-    app.setStyleSheet("QMainWindow, QWidget { font-family:'Liberation Sans'; font-size:11pt; }")
+    app.setStyleSheet(STIL)  # sihirbaz da mavi butonlu görünsün
     # İlk açılış sihirbazı: firma kaydı yoksa Kaydetmeden devam edilemez.
     while not db.firma_complete():
         dlg = FirmaDialog()

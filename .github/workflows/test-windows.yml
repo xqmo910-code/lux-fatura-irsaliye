@@ -24,6 +24,11 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           PYTHONUTF8: "1"
         run: python test/test_dev_veri.py --pdf-siparis 200
+      - name: Yazdirma (kopya sayisi) testi
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONUTF8: "1"
+        run: python test/test_yazdir.py
       - name: PyInstaller ile .exe uret
         run: pyinstaller --onefile --windowed --name LuxFaturaIrsaliye main.py
       - name: .exe duman testi (sihirbaz acilmali, islem yasamali)
