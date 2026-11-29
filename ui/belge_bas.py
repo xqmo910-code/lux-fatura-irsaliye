@@ -61,42 +61,76 @@ def _shell_printto(yol, yazici):
     return int(ctypes.windll.shell32.ShellExecuteW(None, "printto", str(yol), str(yazici), None, 0))
 
 
-class _PRINTER_INFO_4W(ctypes.Structure):
-    _fields_ = [("pPrinterName", ctypes.c_wchar_p), ("pAttributes", ctypes.c_wchar_p)]
+class _PRINTER_INFO_5W(ctypes.Structure):
+    _fields_ = [("pPrinterName", ctypes.c_wchar_p), ("pPortName", ctypes.c_wchar_p),
+                ("Attributes", ctypes.c_ulong)]
 
 
-def _yazicilar():
-    """Windows'ta kurulu yazıcıları listeler (EnumPrintersW, seviye 4)."""
+def _yazicilar_api():
+    """Windows API ile kurulu yazıcıları listeler (EnumPrintersW, seviye 5)."""
     try:
-        import ctypes
-        PRINTER_ENUM_LOCAL = 0x00000002
-        PRINTER_ENUM_CONNECTIONS = 0x00000008
-        bayt = ctypes.c_ulong(0)
-        ctypes.windll.winspool.EnumPrintersW(
-            PRINTER_ENUM_LOCAL | PRINTER_ENUM_CONNECTIONS, None, 4, None, 0,
-            ctypes.byref(bayt), None)
+        from ctypes import wintypes
+        fn = ctypes.windll.winspool.EnumPrintersW
+        fn.argtypes = [wintypes.DWORD, wintypes.LPWSTR, wintypes.DWORD,
+                       wintypes.LPBYTE, wintypes.DWORD, wintypes.LPDWORD, wintypes.LPDWORD]
+        fn.restype = wintypes.BOOL
+        bayrak = 0x00000002 | 0x00000008  # LOCAL | CONNECTIONS
+        bayt = wintypes.DWORD(0)
+        donus = wintypes.DWORD(0)
+        fn(bayrak, None, 5, None, 0, ctypes.byref(bayt), ctypes.byref(donus))
         if not bayt.value:
             return []
         buf = ctypes.create_string_buffer(bayt.value)
-        if not ctypes.windll.winspool.EnumPrintersW(
-                PRINTER_ENUM_LOCAL | PRINTER_ENUM_CONNECTIONS, None, 4, buf, bayt.value,
-                ctypes.byref(bayt), None):
+        if not fn(bayrak, None, 5, buf, bayt.value, ctypes.byref(bayt), ctypes.byref(donus)):
             return []
-        sayi = bayt.value // ctypes.sizeof(_PRINTER_INFO_4W)
-        dizi = (_PRINTER_INFO_4W * sayi).from_buffer(buf)
+        sayi = donus.value or (bayt.value // ctypes.sizeof(_PRINTER_INFO_5W))
+        dizi = (_PRINTER_INFO_5W * sayi).from_buffer(buf)
         return [dizi[i].pPrinterName for i in range(sayi) if dizi[i].pPrinterName]
     except Exception:
         return []
 
 
+def _yazicilar_kayit():
+    """Yedek yöntem: kayıt defterinden yazıcı adlarını okur."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                            r"SYSTEM\CurrentControlSet\Control\Print\Printers") as anahtar:
+            adlar = []
+            i = 0
+            while True:
+                try:
+                    adlar.append(winreg.EnumKey(anahtar, i))
+                except OSError:
+                    break
+                i += 1
+            return [a for a in adlar if a]
+    except Exception:
+        return []
+
+
+def _yazicilar():
+    """Kurulu yazıcılar: API + kayıt defteri birleşimi (tekrarlar temizlenir)."""
+    gorulen = []
+    for ad in _yazicilar_api() + _yazicilar_kayit():
+        if ad and ad not in gorulen:
+            gorulen.append(ad)
+    return gorulen
+
+
 def _varsayilan_yazici():
     """Varsayılan yazıcının adı, yoksa None."""
-    import ctypes
-    boyut = ctypes.c_ulong(0)
     try:
-        ctypes.windll.winspool.GetDefaultPrinterW(None, ctypes.byref(boyut))
+        from ctypes import wintypes
+        fn = ctypes.windll.winspool.GetDefaultPrinterW
+        fn.argtypes = [wintypes.LPWSTR, wintypes.LPDWORD]
+        fn.restype = wintypes.BOOL
+        boyut = wintypes.DWORD(0)
+        fn(None, ctypes.byref(boyut))
+        if not boyut.value:
+            return None
         buf = ctypes.create_unicode_buffer(boyut.value)
-        if ctypes.windll.winspool.GetDefaultPrinterW(buf, ctypes.byref(boyut)):
+        if fn(buf, ctypes.byref(boyut)):
             return buf.value or None
     except Exception:
         pass

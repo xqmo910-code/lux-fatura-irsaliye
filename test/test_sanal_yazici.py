@@ -30,7 +30,14 @@ app = QApplication(sys.argv)
 from core import db  # noqa: E402
 from core.paths import ensure_dirs  # noqa: E402
 from core.pdf.fatura import uret_fatura  # noqa: E402
-from ui.belge_bas import _shell_print  # noqa: E402
+from ui.belge_bas import _shell_print, _yazicilar, _yazicilar_api, _yazicilar_kayit  # noqa: E402
+
+# Yazıcı listeleme gerçek Windows'ta boş DÖNMEMELİ (kullanıcının 'Yazıcı bulunamadı' hatası)
+api_liste = _yazicilar_api()
+kayit_liste = _yazicilar_kayit()
+birlesik = _yazicilar()
+print(f"Yazıcı listeleme: API={api_liste} Kayıt={kayit_liste} Birleşik={birlesik}")
+assert birlesik, "Windows'ta kurulu yazıcı listelenemedi (boş liste!)"
 
 ensure_dirs()
 db.init_db()
