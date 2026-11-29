@@ -66,9 +66,9 @@ def _varsayilan_yazici():
     boyut = ctypes.c_ulong(0)
     try:
         ctypes.windll.winspool.GetDefaultPrinterW(None, ctypes.byref(boyut))
-        arabellek = ctypes.create_unicode_buffer(boyut.value)
-        if ctypes.windll.winspool.GetDefaultPrinterW(arabellik, ctypes.byref(boyut)):
-            return arabellik.value or None
+        buf = ctypes.create_unicode_buffer(boyut.value)
+        if ctypes.windll.winspool.GetDefaultPrinterW(buf, ctypes.byref(boyut)):
+            return buf.value or None
     except Exception:
         pass
     return None
