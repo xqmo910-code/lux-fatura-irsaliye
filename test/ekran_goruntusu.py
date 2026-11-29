@@ -63,11 +63,17 @@ def kaydet(widget, ad):
     print("kaydedildi:", yol, yol.stat().st_size, "bayt")
 
 
-# 1) Firma sihirbazı (boş form gibi görünsün diye geçici temizle)
-from ui.ayarlar import FirmaDialog  # noqa: E402
+# 0) Lisans penceresi
+from ui.lisans_pencere import LisansDialog  # noqa: E402
 from ui.main_window import MainWindow, STIL  # noqa: E402
 
 app.setStyleSheet(STIL)
+ldlg = LisansDialog()
+kaydet(ldlg, "0_lisans.png")
+ldlg.close()
+
+# 1) Firma sihirbazı (boş form gibi görünsün diye geçici temizle)
+from ui.ayarlar import FirmaDialog  # noqa: E402
 
 dlg = FirmaDialog()
 kaydet(dlg, "1_firma_bilgileri.png")

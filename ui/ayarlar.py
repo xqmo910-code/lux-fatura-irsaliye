@@ -139,6 +139,12 @@ class AyarlarWidget(QWidget):
         self.kdv_dahil = QCheckBox("Birim fiyatlar KDV dahildir")
         self.kdv_dahil.setMinimumHeight(48)
         layout.addWidget(self.kdv_dahil)
+        self.lisans_bilgi = QLabel("")
+        layout.addWidget(self.lisans_bilgi)
+        lisans_btn = QPushButton("Lisansı Değiştir")
+        lisans_btn.setMinimumHeight(48)
+        lisans_btn.clicked.connect(self._lisans_degisti)
+        layout.addWidget(lisans_btn)
         btn = QPushButton("Kaydet")
         btn.setMinimumHeight(48)
         btn.clicked.connect(self._kaydet)
@@ -150,6 +156,14 @@ class AyarlarWidget(QWidget):
             db.set_ayar("kdv_dahil", "1" if self.kdv_dahil.isChecked() else "0")
             QMessageBox.information(self, "Kaydedildi", "Firma bilgileri kaydedildi.")
 
+    def _lisans_degisti(self):
+        from ui.lisans_pencere import LisansDialog
+        if LisansDialog(self).exec() == QDialog.DialogCode.Accepted:
+            self.tazele()
+
     def tazele(self):
         self.form.yukle()
         self.kdv_dahil.setChecked(db.get_ayar("kdv_dahil", "0") == "1")
+        from core import lisans as _lisans
+        cache = _lisans.lisans_cache()
+        self.lisans_bilgi.setText(f"Lisans bitişi: {cache['bitis'] or '-'}")

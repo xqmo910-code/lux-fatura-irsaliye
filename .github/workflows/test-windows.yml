@@ -29,6 +29,11 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           PYTHONUTF8: "1"
         run: python test/test_yazdir.py
+      - name: Lisans testi (mock)
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONUTF8: "1"
+        run: python test/test_lisans.py
       - name: PyInstaller ile .exe uret
         run: pyinstaller --onefile --windowed --name LuxFaturaIrsaliye main.py
       - name: .exe duman testi (sihirbaz acilmali, islem yasamali)

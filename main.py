@@ -3,9 +3,10 @@ import sys
 
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
-from core import db
+from core import db, lisans
 from core.paths import ensure_dirs
 from ui.ayarlar import FirmaDialog
+from ui.lisans_pencere import LisansDialog
 from ui.main_window import MainWindow, STIL
 
 
@@ -15,7 +16,16 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("LuxFaturaIrsaliye")
     app.setStyleSheet(STIL)  # sihirbaz da mavi butonlu görünsün
-    # İlk açılış sihirbazı: firma kaydı yoksa Kaydetmeden devam edilemez.
+    # 1) Lisans: ilk girişte sorulur, sonra önbellekten (süre bitince tekrar sorulur)
+    while True:
+        izin, mesaj = lisans.giris_kontrolu()
+        if izin:
+            break
+        dlg = LisansDialog()
+        dlg.exec()
+        if not lisans.lisans_gecerli_mi():
+            QMessageBox.information(None, "Lisans", "Devam etmek için geçerli bir lisans anahtarı kaydetmelisin.")
+    # 2) Firma sihirbazı: firma kaydı yoksa Kaydetmeden devam edilemez.
     while not db.firma_complete():
         dlg = FirmaDialog()
         dlg.exec()

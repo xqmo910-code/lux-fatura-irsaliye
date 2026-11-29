@@ -20,7 +20,11 @@ pip install -r requirements.txt
 python main.py
 ```
 
-İlk açılışta firma bilgileri istenir (Vergi No 10 haneli olmalı, IBAN TR ile başlamalı). Kaydetmeden programa girilemez. Bilgiler sonra Ayarlar sekmesinden düzenlenebilir. Ayarlar'da "Birim fiyatlar KDV dahildir" kutusu işaretlemezsen fiyatlar KDV hariç sayılır.
+İlk açılışta önce **lisans anahtarı** istenir (`XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX`), `https://l.primespoof.com/v2/api-basic.php` ile doğrulanır. Anahtar + bitiş tarihi bilgisayarda saklanır; sonraki açılışlarda tekrar sorulmaz. Süre bitince program lisansı da biter ve anahtar yeniden istenir. Çevrimdışıyken, süresi dolmayan kayıtlı lisansla giriş yapılabilir.
+
+> **SATICI (önemli):** `.exe` dağıtılmadan önce `core/lisans_config.py` içindeki `API_TOKEN` alanına Lisans Portalı'ndaki token yazılmalı (veya `LUX_LISANS_API_TOKEN` ortam değişkeni verilmeli). Token boşken lisans doğrulama çalışmaz. `USER_ID` ve `APP_NAME` ("LuxFatura") paneldeki kayıtla birebir aynı olmalı.
+
+Sonra firma bilgileri istenir (Vergi No 10 haneli olmalı, IBAN TR ile başlamalı). Kaydetmeden programa girilemez. Bilgiler sonra Ayarlar sekmesinden düzenlenebilir. Ayarlar'da "Birim fiyatlar KDV dahildir" kutusu işaretlemezsen fiyatlar KDV hariç sayılır.
 
 ## Kullanım
 
