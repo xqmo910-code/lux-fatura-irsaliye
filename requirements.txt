@@ -5,4 +5,3 @@ platformdirs
 python-barcode
 Pillow
 requests
-PyMuPDF

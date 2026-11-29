@@ -142,7 +142,7 @@ bb.set_siparisler(secili[:500])
 bb.kart_fatura.secili = True
 bb.kart_irsaliye.secili = True
 bb._guncelle()
-bb._basari_dialog = lambda adet, klasor, yollar: None
+bb._basari_dialog = lambda adet, klasor: None
 t0 = time.time()
 bb.bas()
 sure_pdf = time.time() - t0

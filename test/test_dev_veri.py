@@ -145,7 +145,7 @@ print("     özet:", bb.ozet.text())
 if "2000" not in bb.ozet.text() and args.pdf_siparis == 1000:
     # özet: "1000 sipariş için 1000 fatura + 1000 irsaliye ..."
     assert "1000 fatura + 1000 irsaliye" in bb.ozet.text(), bb.ozet.text()
-bb._basari_dialog = lambda adet, klasor, yollar: None
+bb._basari_dialog = lambda adet, klasor: None
 t0 = time.time()
 bb.bas()
 sonuc["pdf_sure_sn"] = round(time.time() - t0, 2)
