@@ -12,7 +12,6 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\LuxFaturaIrsaliye
-DisableProgramFilesPage=yes
 DefaultGroupName=Lux Fatura + Irsaliye
 OutputDir=dist
 OutputBaseFilename=LuxFaturaIrsaliye-Setup
