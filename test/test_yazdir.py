@@ -22,7 +22,6 @@ from PyQt6.QtWidgets import QApplication  # noqa: E402
 app = QApplication(sys.argv)
 from core.paths import ensure_dirs  # noqa: E402
 from ui.belge_bas import BelgeBasWidget, KopyaDialog  # noqa: E402
-import ui.belge_bas as bb_mod  # noqa: E402
 
 ensure_dirs()
 
@@ -34,41 +33,33 @@ dlg.kopya.setValue(3)
 assert "15 sayfa" in dlg.toplam.text(), dlg.toplam.text()
 print("Diyalog OK (varsayılan 1, 3 kopya -> 15 sayfa)")
 
-# 2) Kopya sayısı kadar yazdırma çağrısı (ShellExecuteW mock) - printto öncelikli
+# 2) Kopya sayısı kadar yazdırma çağrısı (QPrintDialog akışı mock: _yazdir_qt)
 w = BelgeBasWidget()
 cagrilar = []
 _pdf_a = Path(tempfile.gettempdir()) / "test_a.pdf"
 _pdf_b = Path(tempfile.gettempdir()) / "test_b.pdf"
 _pdf_a.write_bytes(b"%PDF-test")
 _pdf_b.write_bytes(b"%PDF-test")
-with patch.object(bb_mod, "_varsayilan_yazici", return_value="TestYazici"), \
-     patch.object(bb_mod, "_shell_printto", side_effect=lambda yol, yz: cagrilar.append(str(yol)) or 33):
+with patch.object(BelgeBasWidget, "_yazdir_qt", return_value=True) as qt_cagri:
     w._yazdir([str(_pdf_a), str(_pdf_b)], kopya=3)
-assert len(cagrilar) == 6, cagrilar
-assert cagrilar.count(str(_pdf_a)) == 3 and cagrilar.count(str(_pdf_b)) == 3
-print("Yazdırma OK (2 belge x 3 kopya = 6 çağrı)")
+assert qt_cagri.called and qt_cagri.call_args[0][1] == 3, qt_cagri.call_args
+print("Yazdırma OK (QPrintDialog akışı, kopya=3)")
 
 # 3) kopya=0 -> en az 1
-cagrilar.clear()
-with patch.object(bb_mod, "_varsayilan_yazici", return_value="TestYazici"), \
-     patch.object(bb_mod, "_shell_printto", side_effect=lambda yol, yz: cagrilar.append(str(yol)) or 33):
+with patch.object(BelgeBasWidget, "_yazdir_qt", return_value=True) as qt_cagri:
     w._yazdir([str(_pdf_a)], kopya=0)
-assert len(cagrilar) == 1, cagrilar
+assert qt_cagri.call_args[0][1] == 1, qt_cagri.call_args
 print("Kopya alt sınırı OK (0 -> 1)")
 
-# 4) Varsayılan yok ama kurulu yazıcı var -> onu kullan (Microsoft Print to PDF senaryosu)
-cagrilar.clear()
-with patch.object(bb_mod, "_varsayilan_yazici", return_value=None), \
-     patch.object(bb_mod, "_yazicilar", return_value=["Microsoft Print to PDF"]), \
-     patch.object(bb_mod, "_shell_printto", side_effect=lambda yol, yz: cagrilar.append(yz) or 33):
+# 4) Kullanıcı vazgeçti (False) -> sessizce çık, uyarı yok
+with patch.object(BelgeBasWidget, "_yazdir_qt", return_value=False), \
+     patch("ui.belge_bas.QMessageBox.warning") as uyari:
     w._yazdir([str(_pdf_a)], kopya=1)
-assert cagrilar == ["Microsoft Print to PDF"], cagrilar
-print("Kurulu yazıcı yedeği OK (varsayılan yokken Print to PDF)")
+assert not uyari.called
+print("Vazgeçme OK (uyarı yok)")
 
-# 5) Hata kodu: uyarı göster, çökme
-with patch.object(bb_mod, "_varsayilan_yazici", return_value="TestYazici"), \
-     patch.object(bb_mod, "_shell_print", return_value=2), \
-     patch.object(bb_mod, "_shell_printto", return_value=2), \
+# 5) Hata: uyarı göster, çökme
+with patch.object(BelgeBasWidget, "_yazdir_qt", side_effect=RuntimeError("yazıcı hatası")), \
      patch("ui.belge_bas.QMessageBox.warning") as uyari:
     w._yazdir([str(_pdf_a)], kopya=1)
 assert uyari.called

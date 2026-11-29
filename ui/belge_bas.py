@@ -3,10 +3,11 @@ import ctypes
 import os
 import re
 from datetime import datetime
-from pathlib import Path
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (QComboBox, QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QMessageBox,
+from PyQt6.QtCore import QRectF, Qt
+from PyQt6.QtGui import QImage, QPainter
+from PyQt6.QtPrintSupport import QPrinter, QPrintDialog
+from PyQt6.QtWidgets import (QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QMessageBox,
                              QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
 from core import db
@@ -154,28 +155,8 @@ class KopyaDialog(QDialog):
         self.kopya.setValue(1)
         self.kopya.setMinimumHeight(48)
         form.addRow("Kaç kopya?", self.kopya)
-        self.yazici_kutu = QComboBox()
-        self.yazici_kutu.setMinimumHeight(48)
-        form.addRow("Yazıcı", self.yazici_kutu)
         layout.addLayout(form)
-        self.yazicilar = _yazicilar()
-        varsayilan = _varsayilan_yazici()
-        for ad in self.yazicilar:
-            etiket = ad + (" (varsayılan)" if ad == varsayilan else "")
-            self.yazici_kutu.addItem(etiket, ad)
-        if not self.yazicilar:
-            self.yazici_kutu.addItem("Yazıcı bulunamadı", None)
-        else:
-            idx = -1
-            if varsayilan in self.yazicilar:
-                idx = self.yazicilar.index(varsayilan)
-            else:
-                for i, ad in enumerate(self.yazicilar):
-                    if "print to pdf" in ad.lower():
-                        idx = i
-                        break
-            if idx >= 0:
-                self.yazici_kutu.setCurrentIndex(idx)
+        layout.addWidget(QLabel("Yazıcıyı sonraki pencereden seçin."))
         self.toplam = QLabel("")
         layout.addWidget(self.toplam)
         self.kopya.valueChanged.connect(self._toplam_guncelle)
@@ -186,7 +167,6 @@ class KopyaDialog(QDialog):
         vazgec.clicked.connect(self.reject)
         basla = QPushButton("Yazdır")
         basla.setMinimumHeight(48)
-        basla.setEnabled(bool(self.yazicilar))
         basla.clicked.connect(self.accept)
         satir.addWidget(vazgec)
         satir.addWidget(basla)
@@ -301,45 +281,55 @@ class BelgeBasWidget(QWidget):
         dlg = KopyaDialog(len(pdf_yollar), self)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
-        self._yazdir(pdf_yollar, dlg.kopya.value(), dlg.yazici_kutu.currentData())
+        self._yazdir(pdf_yollar, dlg.kopya.value())
+
+    def _yazdir_qt(self, pdf_yollar, kopya):
+        """Gerçek yazdırma: Windows yazdırma diyaloğu + PDF sayfalarını yazıcıya çizme.
+        Dönüş: True = yazdırıldı, False = kullanıcı vazgeçti."""
+        import pymupdf
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        dlg = QPrintDialog(printer, self)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return False
+        painter = QPainter()
+        if not painter.begin(printer):
+            raise RuntimeError("Windows yazdırma başlatılamadı")
+        try:
+            ilk = True
+            for yol in pdf_yollar:
+                for _ in range(kopya):
+                    doc = pymupdf.open(str(yol))
+                    for sayfa in doc:
+                        pix = sayfa.get_pixmap(dpi=200)
+                        img = QImage.fromData(pix.tobytes("png"))
+                        if img.isNull():
+                            continue
+                        if not ilk:
+                            printer.newPage()
+                        ilk = False
+                        painter.drawImage(QRectF(printer.pageRect()), img,
+                                          QRectF(img.rect()),
+                                          Qt.AspectRatioMode.KeepAspectRatio,
+                                          Qt.TransformationMode.SmoothTransformation)
+                    doc.close()
+        finally:
+            painter.end()
+        return True
 
     def _yazdir(self, pdf_yollar, kopya=1, yazici=None):
-        """Her belgeyi 'kopya' kez seçili yazıcıya gönderir (Windows 'printto', yedek 'print').
-        Başarısız olursa hata kodunu gösterir ve PDF'yi varsayılan okuyucuda açar (Ctrl+P yedeği)."""
+        """Önce Windows yazdırma diyaloğu (QPrintDialog) ile yazdırır.
+        Olmazsa ShellExecute yedeğine düşer, en son PDF'yi açar (Ctrl+P)."""
         kopya = max(1, int(kopya))
-        yazici = yazici or _varsayilan_yazici()
-        if not yazici:
-            yazicilar = _yazicilar()
-            if yazicilar:
-                yazici = yazicilar[0]
-        if not yazici:
-            QMessageBox.warning(
-                self, "Yazıcı Yok",
-                "Bilgisayarda kurulu yazıcı bulunamadı.\n"
-                "Windows Ayarları > Bluetooth ve cihazlar > Yazıcılar bölümünden "
-                "'Microsoft Print to PDF' yazıcısını ekleyin, sonra tekrar deneyin.\n"
-                "PDF açılıyor; oradan Ctrl+P ile yazdırabilirsiniz.")
+        try:
+            if self._yazdir_qt(pdf_yollar, kopya):
+                return
+            return  # kullanıcı vazgeçti
+        except Exception as hata:
+            QMessageBox.warning(self, "Yazdırılamadı",
+                                f"Yazdırma başarısız: {hata}\n"
+                                "PDF açılıyor; oradan Ctrl+P ile yazdırabilirsiniz.")
             try:
                 os.startfile(str(pdf_yollar[0]))
             except Exception:
                 pass
             return
-        for yol in pdf_yollar:
-            if not Path(yol).exists():
-                QMessageBox.warning(self, "Dosya Yok", f"PDF bulunamadı: {yol}")
-                continue
-            for _ in range(kopya):
-                kod = _shell_printto(yol, yazici)  # seçili yazıcıya gönder
-                if kod <= 32:
-                    kod = _shell_print(yol)  # yedek: varsayılan yazıcıya 'print'
-                if kod <= 32:
-                    QMessageBox.warning(
-                        self, "Yazdırılamadı",
-                        f"Yazıcıya gönderilemedi (hata kodu {kod}, yazıcı: {yazici}).\n"
-                        f"Yazıcının açık ve çevrimiçi olduğunu kontrol edin.\n"
-                        f"PDF açılıyor; oradan Ctrl+P ile yazdırabilirsiniz.\n\n{yol}")
-                    try:
-                        os.startfile(str(yol))  # Windows: varsayılan PDF okuyucuda aç
-                    except Exception:
-                        pass
-                    return
