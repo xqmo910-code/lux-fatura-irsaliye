@@ -1,0 +1,7 @@
+PyQt6
+PyQt6-QtPdf; sys_platform == "win32"
+openpyxl
+reportlab
+platformdirs
+python-barcode
+Pillow

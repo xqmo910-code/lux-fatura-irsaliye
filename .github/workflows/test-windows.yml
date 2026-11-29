@@ -1,0 +1,38 @@
+name: Test Windows
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python 3.13 kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: "Bagimliliklari kur (Windows: QtPdf dahil)"
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pypdf
+      - name: Devasa sahte veri testi (5000 Excel + 400 PDF)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python test/test_dev_veri.py --pdf-siparis 200
+      - name: PyInstaller ile .exe uret
+        run: pyinstaller --onefile --windowed --name LuxFaturaIrsaliye main.py
+      - name: .exe duman testi (sihirbaz acilmali, islem yasamali)
+        run: |
+          $p = Start-Process -FilePath ".\dist\LuxFaturaIrsaliye.exe" -PassThru
+          Start-Sleep -Seconds 8
+          if ($p.HasExited) { Write-Error ".exe hemen kapandi (cikis kodu: $($p.ExitCode))"; exit 1 }
+          Write-Host ".exe calisiyor (PID $($p.Id)) - sihirbaz acildi sayilir"
+          Stop-Process -Id $p.Id -Force
+      - name: Artifact yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: LuxFaturaIrsaliye
+          path: dist/LuxFaturaIrsaliye.exe

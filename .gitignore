@@ -1,0 +1,11 @@
+.forge/
+
+.venv/
+__pycache__/
+*.pyc
+dist/
+build/
+
+test/sandbox_home/
+test/verileri/fake_siparisler.xlsx
+test/verileri/fake_logo.png
