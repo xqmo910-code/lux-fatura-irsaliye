@@ -41,7 +41,8 @@ _pdf_a = Path(tempfile.gettempdir()) / "test_a.pdf"
 _pdf_b = Path(tempfile.gettempdir()) / "test_b.pdf"
 _pdf_a.write_bytes(b"%PDF-test")
 _pdf_b.write_bytes(b"%PDF-test")
-with patch.object(bb_mod, "_shell_print", side_effect=lambda yol: cagrilar.append(str(yol)) or 33):
+with patch.object(bb_mod, "_varsayilan_yazici", return_value="TestYazici"), \
+     patch.object(bb_mod, "_shell_print", side_effect=lambda yol: cagrilar.append(str(yol)) or 33):
     w._yazdir([str(_pdf_a), str(_pdf_b)], kopya=3)
 assert len(cagrilar) == 6, cagrilar
 assert cagrilar.count(str(_pdf_a)) == 3 and cagrilar.count(str(_pdf_b)) == 3
@@ -49,13 +50,16 @@ print("Yazdırma OK (2 belge x 3 kopya = 6 çağrı)")
 
 # 3) kopya=0 -> en az 1
 cagrilar.clear()
-with patch.object(bb_mod, "_shell_print", side_effect=lambda yol: cagrilar.append(str(yol)) or 33):
+with patch.object(bb_mod, "_varsayilan_yazici", return_value="TestYazici"), \
+     patch.object(bb_mod, "_shell_print", side_effect=lambda yol: cagrilar.append(str(yol)) or 33):
     w._yazdir([str(_pdf_a)], kopya=0)
 assert len(cagrilar) == 1, cagrilar
 print("Kopya alt sınırı OK (0 -> 1)")
 
 # 4) Hata kodu: uyarı göster, çökme
-with patch.object(bb_mod, "_shell_print", return_value=2), \
+with patch.object(bb_mod, "_varsayilan_yazici", return_value="TestYazici"), \
+     patch.object(bb_mod, "_shell_print", return_value=2), \
+     patch.object(bb_mod, "_shell_printto", return_value=2), \
      patch("ui.belge_bas.QMessageBox.warning") as uyari:
     w._yazdir([str(_pdf_a)], kopya=1)
 assert uyari.called

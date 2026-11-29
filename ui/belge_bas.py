@@ -54,6 +54,26 @@ def _shell_print(yol):
     return int(ctypes.windll.shell32.ShellExecuteW(None, "print", str(yol), None, None, 0))
 
 
+def _shell_printto(yol, yazici):
+    """Windows: belirli yazıcıya gönderir ('printto' fiili). Dönüş: ShellExecuteW sonucu."""
+    import ctypes
+    return int(ctypes.windll.shell32.ShellExecuteW(None, "printto", str(yol), str(yazici), None, 0))
+
+
+def _varsayilan_yazici():
+    """Varsayılan yazıcının adı, yoksa None."""
+    import ctypes
+    boyut = ctypes.c_ulong(0)
+    try:
+        ctypes.windll.winspool.GetDefaultPrinterW(None, ctypes.byref(boyut))
+        arabellek = ctypes.create_unicode_buffer(boyut.value)
+        if ctypes.windll.winspool.GetDefaultPrinterW(arabellik, ctypes.byref(boyut)):
+            return arabellik.value or None
+    except Exception:
+        pass
+    return None
+
+
 class KopyaDialog(QDialog):
     """'Kaç kopya?' sorusu. Kağıt boyutu otomatik (A4), sayfa seçimi yok."""
 
@@ -202,6 +222,19 @@ class BelgeBasWidget(QWidget):
         """Her belgeyi 'kopya' kez varsayılan yazıcıya gönderir (Windows ShellExecuteW 'print').
         Başarısız olursa hata kodunu gösterir ve PDF'yi varsayılan okuyucuda açar (Ctrl+P yedeği)."""
         kopya = max(1, int(kopya))
+        yazici = _varsayilan_yazici()
+        if not yazici:
+            QMessageBox.warning(
+                self, "Yazıcı Yok",
+                "Varsayılan yazıcı ayarlı değil.\n"
+                "Windows Ayarları > Bluetooth ve cihazlar > Yazıcılar bölümünden "
+                "yazıcınızı 'Varsayılan' yapın, sonra tekrar deneyin.\n"
+                "PDF açılıyor; oradan Ctrl+P ile yazdırabilirsiniz.")
+            try:
+                os.startfile(str(pdf_yollar[0]))
+            except Exception:
+                pass
+            return
         for yol in pdf_yollar:
             if not Path(yol).exists():
                 QMessageBox.warning(self, "Dosya Yok", f"PDF bulunamadı: {yol}")
@@ -209,9 +242,12 @@ class BelgeBasWidget(QWidget):
             for _ in range(kopya):
                 kod = _shell_print(yol)
                 if kod <= 32:
+                    kod = _shell_printto(yol, yazici)  # ikinci deneme: belirli yazıcı
+                if kod <= 32:
                     QMessageBox.warning(
                         self, "Yazdırılamadı",
-                        f"Yazıcıya gönderilemedi (hata kodu {kod}).\n"
+                        f"Yazıcıya gönderilemedi (hata kodu {kod}, yazıcı: {yazici}).\n"
+                        f"Yazıcının açık ve çevrimiçi olduğunu kontrol edin.\n"
                         f"PDF açılıyor; oradan Ctrl+P ile yazdırabilirsiniz.\n\n{yol}")
                     try:
                         os.startfile(str(yol))  # Windows: varsayılan PDF okuyucuda aç
