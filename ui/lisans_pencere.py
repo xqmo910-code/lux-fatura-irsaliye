@@ -1,5 +1,5 @@
 """Lisans penceresi: ilk girişte anahtar sorulur, doğrulanır, kaydedilir."""
-from PyQt6.QtWidgets import (QDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout)
+from PyQt6.QtWidgets import (QDialog, QLabel, QLineEdit, QPushButton, QVBoxLayout)
 
 from core import lisans
 

@@ -243,10 +243,6 @@ class SiparislerWidget(QWidget):
     def secili_siparisler(self):
         return db.get_siparisler(sorted(self._secili_ids))
 
-    def secili_siparis_id_isaretle(self, sid):
-        self._secili_ids.add(sid)
-        self.tazele()
-
     def tek_sec(self, sid):
         """Yalnız bu siparişi seç (diğer seçimleri temizle)."""
         self._secili_ids = {sid}

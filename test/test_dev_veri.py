@@ -68,7 +68,7 @@ app = QApplication(sys.argv)
 
 from core import db  # noqa: E402
 from core.paths import PDF_OUTPUT, ensure_dirs  # noqa: E402
-from core.pdf.sablonlar import sayi_yaziya  # noqa: E402
+  # noqa: E402
 
 ensure_dirs()
 db.init_db()

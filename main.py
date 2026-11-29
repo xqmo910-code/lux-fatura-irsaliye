@@ -24,7 +24,7 @@ def main():
         dlg = LisansDialog()
         dlg.exec()
         if not lisans.lisans_gecerli_mi():
-            QMessageBox.information(None, "Lisans", "Devam etmek için geçerli bir lisans anahtarı kaydetmelisin.")
+            QMessageBox.information(None, "Lisans", mesaj or "Devam etmek için geçerli bir lisans anahtarı kaydetmelisin.")
     # 2) Firma sihirbazı: firma kaydı yoksa Kaydetmeden devam edilemez.
     while not db.firma_complete():
         dlg = FirmaDialog()

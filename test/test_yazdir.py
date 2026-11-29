@@ -14,7 +14,7 @@ os.environ["HOME"] = str(SANDBOX)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(PROJE))
 
-from PyQt6.QtWidgets import QApplication, QDialog  # noqa: E402
+from PyQt6.QtWidgets import QApplication  # noqa: E402
 
 app = QApplication(sys.argv)
 from core.paths import ensure_dirs  # noqa: E402

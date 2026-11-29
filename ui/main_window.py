@@ -11,7 +11,7 @@ except ImportError:  # Türkçe dosya adı bazı sistemlerde sorun çıkarırsa
     AyarlarWidget = importlib.import_module("ui.ayarlar").AyarlarWidget
 
 STIL = """
-QMainWindow, QWidget { background:#FFFFFF; color:#1A1A1A; font-family:'Liberation Sans'; font-size:11pt; }
+QMainWindow, QWidget { background:#FFFFFF; color:#1A1A1A; font-family:'Arial', 'Liberation Sans', sans-serif; font-size:11pt; }
 QPushButton { background:#2563EB; color:#FFFFFF; border-radius:6px; padding:8px 16px; }
 QPushButton:hover { background:#1D4ED8; }
 QTabWidget::pane { border:1px solid #D1D5DB; background:#FFFFFF; }

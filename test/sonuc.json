@@ -1,19 +1,19 @@
 {
-  "baslangic": "2026-11-29 18:48:45",
-  "excel_satir": 20000,
-  "excel_sure_sn": 1.16,
-  "excel_yukleme_sure_sn": 1.79,
-  "pdf_sure_sn": 338.38,
-  "pdf_sayisi_beklenen": 20000,
-  "pdf_toplam_kb": 920130.8,
+  "baslangic": "2026-11-29 19:23:11",
+  "excel_satir": 5000,
+  "excel_sure_sn": 0.24,
+  "excel_yukleme_sure_sn": 0.4,
+  "pdf_sure_sn": 6.03,
+  "pdf_sayisi_beklenen": 400,
+  "pdf_toplam_kb": 18399.8,
   "ftr_ilk_son": [
     "FTR-2026-000001",
-    "FTR-2026-010000"
+    "FTR-2026-000200"
   ],
   "irs_ilk_son": [
     "IRS-2026-000001",
-    "IRS-2026-010000"
+    "IRS-2026-000200"
   ],
-  "bitis": "2026-11-29 18:54:29",
+  "bitis": "2026-11-29 19:23:18",
   "durum": "GEÇTİ"
 }
