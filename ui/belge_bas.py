@@ -154,22 +154,15 @@ class BelgeBasWidget(QWidget):
         dlg.exec()
 
     def _yazdir(self, pdf_yollar):
-        """Varsayılan yazıcıya gönderir (Windows: QtPdf + QPrinter)."""
-        try:
-            from PyQt6.QtPdf import QPdfDocument
-            from PyQt6.QtPrintSupport import QPrintDialog, QPrinter
-            printer = QPrinter(QPrinter.PrinterMode.HighResolution)
-            dlg = QPrintDialog(printer, self)
-            if dlg.exec() != QDialog.DialogCode.Accepted:
-                return
+        """Varsayılan yazıcıya gönderir.
+        Windows: ShellExecuteW 'print' fiili (PyQt6'da QtPdf modülü yoktur).
+        DEV-ONLY Linux yedeği: PDF'yi varsayılan programla açar."""
+        if sys.platform == "win32":
+            import ctypes
             for yol in pdf_yollar:
-                doc = QPdfDocument(self)
-                if doc.load(yol) == QPdfDocument.LoadStatus.Success:
-                    doc.print(printer)
-        except Exception:
-            # DEV-ONLY yedek (Linux geliştirme / QtPdf yoksa): PDF'yi varsayılan programla aç
-            for yol in pdf_yollar:
-                if sys.platform == "win32":
-                    os.startfile(str(yol))
-                else:
-                    QDesktopServices.openUrl(QUrl.fromLocalFile(str(yol)))
+                sonuc = ctypes.windll.shell32.ShellExecuteW(None, "print", str(yol), None, None, 0)
+                if int(sonuc) <= 32:
+                    QMessageBox.warning(self, "Yazıcı Hatası", f"Yazdırılamadı: {yol}")
+            return
+        for yol in pdf_yollar:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(yol)))

@@ -2,7 +2,7 @@
 # PyInstaller build dosyası (Windows .exe için). build.spec ile üretirsen gömülü
 # fontlar (assets/fonts) da pakete girer; workflow komut satırı Arial kullanır.
 datas = [('assets/fonts', 'assets/fonts')]
-hiddenimports = ['PyQt6.QtPdf']  # Windows: Yazıcıya Gönder
+hiddenimports = []  # Not: PyQt6'da QtPdf modülü YOKTUR; Windows yazdırma ShellExecute ile yapılır
 block_cipher = None
 
 a = Analysis(

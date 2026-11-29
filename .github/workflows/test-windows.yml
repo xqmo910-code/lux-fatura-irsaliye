@@ -13,8 +13,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: "Bagimliliklari kur (Windows: QtPdf dahil)"
+      - name: Bagimliliklari kur
         run: |
+          $ErrorActionPreference = 'Stop'
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pypdf
