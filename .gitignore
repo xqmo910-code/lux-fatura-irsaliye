@@ -6,8 +6,4 @@ __pycache__/
 dist/
 build/
 
-test/sandbox_home/
-test/verileri/fake_siparisler.xlsx
-test/verileri/fake_logo.png
 
-test/verileri/karmasik_20000.xlsx
