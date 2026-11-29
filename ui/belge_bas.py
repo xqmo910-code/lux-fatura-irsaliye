@@ -307,7 +307,7 @@ class BelgeBasWidget(QWidget):
                         if not ilk:
                             printer.newPage()
                         ilk = False
-                        painter.drawImage(QRectF(printer.pageRect()), img,
+                        painter.drawImage(QRectF(printer.pageRect(QPrinter.Unit.Point)), img,
                                           QRectF(img.rect()),
                                           Qt.AspectRatioMode.KeepAspectRatio,
                                           Qt.TransformationMode.SmoothTransformation)
