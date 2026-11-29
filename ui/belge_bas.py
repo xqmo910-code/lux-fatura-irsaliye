@@ -1,11 +1,12 @@
 """Belge Bas ekranı: tek panel, 2 kart (Fatura / İrsaliye), dev BAS butonu."""
+import ctypes
 import os
 import re
 from datetime import datetime
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QMessageBox,
+from PyQt6.QtWidgets import (QComboBox, QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QMessageBox,
                              QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
 from core import db
@@ -60,6 +61,34 @@ def _shell_printto(yol, yazici):
     return int(ctypes.windll.shell32.ShellExecuteW(None, "printto", str(yol), str(yazici), None, 0))
 
 
+class _PRINTER_INFO_4W(ctypes.Structure):
+    _fields_ = [("pPrinterName", ctypes.c_wchar_p), ("pAttributes", ctypes.c_wchar_p)]
+
+
+def _yazicilar():
+    """Windows'ta kurulu yazıcıları listeler (EnumPrintersW, seviye 4)."""
+    try:
+        import ctypes
+        PRINTER_ENUM_LOCAL = 0x00000002
+        PRINTER_ENUM_CONNECTIONS = 0x00000008
+        bayt = ctypes.c_ulong(0)
+        ctypes.windll.winspool.EnumPrintersW(
+            PRINTER_ENUM_LOCAL | PRINTER_ENUM_CONNECTIONS, None, 4, None, 0,
+            ctypes.byref(bayt), None)
+        if not bayt.value:
+            return []
+        buf = ctypes.create_string_buffer(bayt.value)
+        if not ctypes.windll.winspool.EnumPrintersW(
+                PRINTER_ENUM_LOCAL | PRINTER_ENUM_CONNECTIONS, None, 4, buf, bayt.value,
+                ctypes.byref(bayt), None):
+            return []
+        sayi = bayt.value // ctypes.sizeof(_PRINTER_INFO_4W)
+        dizi = (_PRINTER_INFO_4W * sayi).from_buffer(buf)
+        return [dizi[i].pPrinterName for i in range(sayi) if dizi[i].pPrinterName]
+    except Exception:
+        return []
+
+
 def _varsayilan_yazici():
     """Varsayılan yazıcının adı, yoksa None."""
     import ctypes
@@ -91,7 +120,28 @@ class KopyaDialog(QDialog):
         self.kopya.setValue(1)
         self.kopya.setMinimumHeight(48)
         form.addRow("Kaç kopya?", self.kopya)
+        self.yazici_kutu = QComboBox()
+        self.yazici_kutu.setMinimumHeight(48)
+        form.addRow("Yazıcı", self.yazici_kutu)
         layout.addLayout(form)
+        self.yazicilar = _yazicilar()
+        varsayilan = _varsayilan_yazici()
+        for ad in self.yazicilar:
+            etiket = ad + (" (varsayılan)" if ad == varsayilan else "")
+            self.yazici_kutu.addItem(etiket, ad)
+        if not self.yazicilar:
+            self.yazici_kutu.addItem("Yazıcı bulunamadı", None)
+        else:
+            idx = -1
+            if varsayilan in self.yazicilar:
+                idx = self.yazicilar.index(varsayilan)
+            else:
+                for i, ad in enumerate(self.yazicilar):
+                    if "print to pdf" in ad.lower():
+                        idx = i
+                        break
+            if idx >= 0:
+                self.yazici_kutu.setCurrentIndex(idx)
         self.toplam = QLabel("")
         layout.addWidget(self.toplam)
         self.kopya.valueChanged.connect(self._toplam_guncelle)
@@ -102,6 +152,7 @@ class KopyaDialog(QDialog):
         vazgec.clicked.connect(self.reject)
         basla = QPushButton("Yazdır")
         basla.setMinimumHeight(48)
+        basla.setEnabled(bool(self.yazicilar))
         basla.clicked.connect(self.accept)
         satir.addWidget(vazgec)
         satir.addWidget(basla)
@@ -216,19 +267,23 @@ class BelgeBasWidget(QWidget):
         dlg = KopyaDialog(len(pdf_yollar), self)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
-        self._yazdir(pdf_yollar, dlg.kopya.value())
+        self._yazdir(pdf_yollar, dlg.kopya.value(), dlg.yazici_kutu.currentData())
 
-    def _yazdir(self, pdf_yollar, kopya=1):
-        """Her belgeyi 'kopya' kez varsayılan yazıcıya gönderir (Windows ShellExecuteW 'print').
+    def _yazdir(self, pdf_yollar, kopya=1, yazici=None):
+        """Her belgeyi 'kopya' kez seçili yazıcıya gönderir (Windows 'printto', yedek 'print').
         Başarısız olursa hata kodunu gösterir ve PDF'yi varsayılan okuyucuda açar (Ctrl+P yedeği)."""
         kopya = max(1, int(kopya))
-        yazici = _varsayilan_yazici()
+        yazici = yazici or _varsayilan_yazici()
+        if not yazici:
+            yazicilar = _yazicilar()
+            if yazicilar:
+                yazici = yazicilar[0]
         if not yazici:
             QMessageBox.warning(
                 self, "Yazıcı Yok",
-                "Varsayılan yazıcı ayarlı değil.\n"
+                "Bilgisayarda kurulu yazıcı bulunamadı.\n"
                 "Windows Ayarları > Bluetooth ve cihazlar > Yazıcılar bölümünden "
-                "yazıcınızı 'Varsayılan' yapın, sonra tekrar deneyin.\n"
+                "'Microsoft Print to PDF' yazıcısını ekleyin, sonra tekrar deneyin.\n"
                 "PDF açılıyor; oradan Ctrl+P ile yazdırabilirsiniz.")
             try:
                 os.startfile(str(pdf_yollar[0]))
@@ -240,9 +295,9 @@ class BelgeBasWidget(QWidget):
                 QMessageBox.warning(self, "Dosya Yok", f"PDF bulunamadı: {yol}")
                 continue
             for _ in range(kopya):
-                kod = _shell_print(yol)
+                kod = _shell_printto(yol, yazici)  # seçili yazıcıya gönder
                 if kod <= 32:
-                    kod = _shell_printto(yol, yazici)  # ikinci deneme: belirli yazıcı
+                    kod = _shell_print(yol)  # yedek: varsayılan yazıcıya 'print'
                 if kod <= 32:
                     QMessageBox.warning(
                         self, "Yazdırılamadı",
