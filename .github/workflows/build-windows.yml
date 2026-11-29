@@ -25,9 +25,16 @@ jobs:
           $ErrorActionPreference = 'Stop'
           python -c "import pathlib; p=pathlib.Path('core/lisans_config.py'); p.write_text(p.read_text(encoding='utf-8').replace('BURAYA_API_TOKEN_YAZ', __import__('os').environ['LUX_LISANS_API_TOKEN']), encoding='utf-8')"
       - name: PyInstaller ile .exe üret
-        run: pyinstaller --onefile --windowed --name LuxFaturaIrsaliye main.py
+        run: pyinstaller --onefile --windowed --name LuxFaturaIrsaliye --icon assets/icon.ico main.py
+      - name: Inno Setup ile kurulumcu uret
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install innosetup -y
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss
       - name: Artifact yükle
         uses: actions/upload-artifact@v4
         with:
           name: LuxFaturaIrsaliye
-          path: dist/LuxFaturaIrsaliye.exe
+          path: |
+            dist/LuxFaturaIrsaliye.exe
+            dist/LuxFaturaIrsaliye-Setup.exe

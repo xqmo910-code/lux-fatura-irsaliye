@@ -171,6 +171,36 @@ def get_siparis(siparis_id):
         conn.close()
 
 
+def update_siparis(siparis_id, siparis):
+    """Siparişi günceller. Başarılıysa True."""
+    conn = baglan()
+    try:
+        try:
+            cur = conn.execute(
+                "UPDATE siparisler SET siparis_no=?,tarih=?,urun_adi=?,adet=?,birim_fiyat=?,musteri_ad=?,vergi_no=?,musteri_adres=?,musteri_telefon=? WHERE id=?",
+            (siparis.get("siparis_no", ""), siparis.get("tarih", ""), siparis.get("urun_adi", ""),
+             int(siparis.get("adet") or 0), float(siparis.get("birim_fiyat") or 0),
+             siparis.get("musteri_ad", ""), siparis.get("vergi_no", ""),
+             siparis.get("musteri_adres", ""), siparis.get("musteri_telefon", ""), siparis_id))
+            conn.commit()
+            return cur.rowcount > 0
+        except sqlite3.IntegrityError:
+            conn.rollback()
+            return False  # örn. Sipariş No başka kayıtta var
+    finally:
+        conn.close()
+
+
+def delete_siparis(siparis_id):
+    conn = baglan()
+    try:
+        cur = conn.execute("DELETE FROM siparisler WHERE id=?", (siparis_id,))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
 def update_durum(siparis_id, durum):
     conn = baglan()
     try:

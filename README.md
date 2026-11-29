@@ -28,7 +28,7 @@ Sonra firma bilgileri istenir (Vergi No 10 haneli olmalı, IBAN TR ile başlamal
 
 ## Kullanım
 
-- **Siparişler:** `Excel'den Yükle` ile .xlsx seçin, sütunları eşleyin, yükleyin (fiyatlar metin olarak `1.250,00` gelse de okunur). `Manuel Ekle` ile tek tek de girebilirsiniz. Kutucukla sipariş seçin, arama kutusuyla filtreleyin, çift tıkla detayı görün.
+- **Siparişler:** `Excel'den Yükle` ile .xlsx seçin, sütunları eşleyin, yükleyin (fiyatlar metin olarak `1.250,00` gelse de okunur). `Manuel Ekle` ile tek tek de girebilirsiniz. Satır üzerinde sağ tık veya **Düzenle / Sil** butonlarıyla kayıt düzeltilir/silinir. Kutucukla sipariş seçin, arama kutusuyla filtreleyin, çift tıkla detayı görün.
 - **Belge Bas:** Seçili sipariş sayısı üstte görünür. `Fatura` ve/veya `İrsaliye` kartını seçin, `BAS` butonuna basın. PDF'ler `Belgeler\LuxFaturaIrsaliye\2026\11\` altına kaydedilir (örn. `SIP-001_fatura.pdf`). Belge numaraları otomatik artar: `FTR-2026-000001`, `IRS-2026-000001`. Not: Aynı siparişi tekrar basarsan PDF üzerine yazılır (yeni belge no verilir). Bitince **Yazıcıya Gönder**'e basarsan "Kaç kopya?" sorulur; kağıt boyutu otomatik A4'tür.
 
 ## Windows .exe

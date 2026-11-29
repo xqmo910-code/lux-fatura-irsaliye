@@ -4,7 +4,7 @@ from datetime import date, datetime
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import (QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout,
-                             QLineEdit, QMessageBox, QPushButton, QTableWidget,
+                             QLineEdit, QMenu, QMessageBox, QPushButton, QTableWidget,
                              QTableWidgetItem, QVBoxLayout, QWidget)
 
 from core import db
@@ -108,15 +108,20 @@ class SutunEslemeDialog(QDialog):
 
 
 class ManuelEkleDialog(QDialog):
-    def __init__(self, parent=None):
+    """siparis verilirse düzenleme modu (aynı form, güncelleme yapar)."""
+
+    def __init__(self, parent=None, siparis=None):
         super().__init__(parent)
-        self.setWindowTitle("Manuel Ekle")
+        self.duzenlenen_id = siparis["id"] if siparis else None
+        self.setWindowTitle("Siparişi Düzenle" if siparis else "Manuel Ekle")
         self.setMinimumSize(460, 420)
         layout = QVBoxLayout()
         self.inputs = {}
         form = QFormLayout()
         for alan, ad in ALANLAR:
             edit = QLineEdit()
+            if siparis:
+                edit.setText(str(siparis.get(alan, "")))
             self.inputs[alan] = edit
             form.addRow(ad + ":", edit)
         layout.addLayout(form)
@@ -136,6 +141,12 @@ class ManuelEkleDialog(QDialog):
             deger["birim_fiyat"] = _sayi(deger["birim_fiyat"])
         except ValueError:
             QMessageBox.warning(self, "Bilgi Eksik", "Adet ve Birim Fiyat sayı olmalı.")
+            return
+        if self.duzenlenen_id:
+            if not db.update_siparis(self.duzenlenen_id, deger):
+                QMessageBox.warning(self, "Hata", "Sipariş güncellenemedi.")
+                return
+            self.accept()
             return
         if db.add_siparis(deger) is None:
             QMessageBox.warning(self, "Kayıtlı", "Bu Sipariş No zaten kayıtlı.")
@@ -206,14 +217,24 @@ class SiparislerWidget(QWidget):
         temizle = QPushButton("Seçimi Temizle")
         temizle.setMinimumHeight(48)
         temizle.clicked.connect(lambda: self._secim_degisti(False))
+        duzenle = QPushButton("Düzenle")
+        duzenle.setMinimumHeight(48)
+        duzenle.clicked.connect(lambda: self._duzenle(self._aktif_id()))
+        sil = QPushButton("Sil")
+        sil.setMinimumHeight(48)
+        sil.clicked.connect(lambda: self._sil(self._aktif_id()))
         secim.addWidget(tumu)
         secim.addWidget(temizle)
+        secim.addWidget(duzenle)
+        secim.addWidget(sil)
         layout.addLayout(secim)
         self.tablo = QTableWidget(0, 9)
         self.tablo.setHorizontalHeaderLabels(["Seçim", "Sipariş No", "Tarih", "Ürün", "Adet", "Birim Fiyat", "Tutar", "Müşteri", "Durum"])
         self.tablo.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.tablo.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.tablo.cellDoubleClicked.connect(self._detay)
+        self.tablo.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.tablo.customContextMenuRequested.connect(self._baglam_menu)
         self.tablo.itemChanged.connect(self._secim_degisti_item)
         layout.addWidget(self.tablo)
         self.setLayout(layout)
@@ -239,6 +260,50 @@ class SiparislerWidget(QWidget):
                 item.setCheckState(Qt.CheckState.Checked if ac else Qt.CheckState.Unchecked)
         self._secili_ids = set(self._satir_id) if ac else set()
         self.tablo.blockSignals(False)
+
+    def _aktif_id(self):
+        """Seçili satırın sipariş id'si (yoksa None)."""
+        row = self.tablo.currentRow()
+        if 0 <= row < len(self._satir_id):
+            return self._satir_id[row]
+        return None
+
+    def _duzenle(self, sid):
+        if not sid:
+            QMessageBox.information(self, "Sipariş Seç", "Önce tablodan bir sipariş seç.")
+            return
+        s = db.get_siparis(sid)
+        if not s:
+            return
+        if ManuelEkleDialog(self, siparis=s).exec() == QDialog.DialogCode.Accepted:
+            self.tazele()
+
+    def _sil(self, sid):
+        if not sid:
+            QMessageBox.information(self, "Sipariş Seç", "Önce tablodan bir sipariş seç.")
+            return
+        s = db.get_siparis(sid)
+        no = s.get("siparis_no", "") if s else ""
+        cevap = QMessageBox.question(self, "Siparişi Sil", f"{no} numaralı sipariş silinsin mi?",
+                                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if cevap != QMessageBox.StandardButton.Yes:
+            return
+        db.delete_siparis(sid)
+        self._secili_ids.discard(sid)
+        self.tazele()
+
+    def _baglam_menu(self, nokta):
+        menu = QMenu(self)
+        duzenle = menu.addAction("Düzenle")
+        detay = menu.addAction("Detay")
+        sil = menu.addAction("Sil")
+        secilen = menu.exec(self.tablo.viewport().mapToGlobal(nokta))
+        if secilen == duzenle:
+            self._duzenle(self._aktif_id())
+        elif secilen == detay:
+            self._detay(self.tablo.currentRow(), 0)
+        elif secilen == sil:
+            self._sil(self._aktif_id())
 
     def secili_siparisler(self):
         return db.get_siparisler(sorted(self._secili_ids))

@@ -34,6 +34,19 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           PYTHONUTF8: "1"
         run: python test/test_lisans.py
+      - name: Duzenle/Sil testi
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONUTF8: "1"
+        run: python test/test_duzenle_sil.py
+      - name: Sanal yazici testi (gercek ShellExecute)
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONUTF8: "1"
+        run: |
+          Get-Printer | ForEach-Object { Write-Host "Yazici: $($_.Name)" }
+          if (Get-Printer -Name "Microsoft Print to PDF" -ErrorAction SilentlyContinue) { (New-Object -ComObject WScript.Network).SetDefaultPrinter("Microsoft Print to PDF"); Write-Host "Varsayilan yazici: Microsoft Print to PDF" }
+          python test/test_sanal_yazici.py
       - name: Lisans tokenini .exe'ye gom (secret, repoya girmez)
         env:
           LUX_LISANS_API_TOKEN: ${{ secrets.LUX_LISANS_API_TOKEN }}
@@ -41,7 +54,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           python -c "import pathlib; p=pathlib.Path('core/lisans_config.py'); p.write_text(p.read_text(encoding='utf-8').replace('BURAYA_API_TOKEN_YAZ', __import__('os').environ['LUX_LISANS_API_TOKEN']), encoding='utf-8')"
       - name: PyInstaller ile .exe uret
-        run: pyinstaller --onefile --windowed --name LuxFaturaIrsaliye main.py
+        run: pyinstaller --onefile --windowed --name LuxFaturaIrsaliye --icon assets/icon.ico main.py
       - name: .exe duman testi (sihirbaz acilmali, islem yasamali)
         run: |
           $p = Start-Process -FilePath ".\dist\LuxFaturaIrsaliye.exe" -PassThru

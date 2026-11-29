@@ -1,6 +1,8 @@
 """Lux Fatura + İrsaliye - giriş noktası."""
 import sys
+from pathlib import Path
 
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from core import db, lisans
@@ -15,6 +17,9 @@ def main():
     db.init_db()
     app = QApplication(sys.argv)
     app.setApplicationName("LuxFaturaIrsaliye")
+    icon = Path(__file__).resolve().parent / "assets" / "icon.ico"
+    if icon.exists():
+        app.setWindowIcon(QIcon(str(icon)))
     app.setStyleSheet(STIL)  # sihirbaz da mavi butonlu görünsün
     # 1) Lisans: ilk girişte sorulur, sonra önbellekten (süre bitince tekrar sorulur)
     while True:
