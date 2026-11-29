@@ -38,6 +38,3 @@ GitHub Actions (windows-latest) her push'ta `LuxFaturaIrsaliye.exe` üretir (bkz
 ## Kapsam
 
 Sadece Excel + manuel girişle PDF üretimi. Pazar yeri API'si, GİB'e gönderim, kargo etiketi ve kâr raporu yoktur.
-
----
-*DEV-ONLY notu: Kod içindeki Linux'a özgü birkaç satır (`DEV-ONLY` diye işaretli: Linux font yolları, xdg-open yedeği, `test/` klasörü) yalnızca geliştirme/test içindir; proje bitince tamamen silinecektir. Hedef işletim sistemi Windows'tur.*

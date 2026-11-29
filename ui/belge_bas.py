@@ -1,11 +1,9 @@
 """Belge Bas ekranı: tek panel, 2 kart (Fatura / İrsaliye), dev BAS butonu."""
 import os
 import re
-import sys
 from datetime import datetime
 
-from PyQt6.QtCore import Qt, QUrl
-from PyQt6.QtGui import QDesktopServices
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QMessageBox,
                              QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
@@ -94,11 +92,8 @@ class KopyaDialog(QDialog):
 
 
 def _klasor_ac(yol):
-    """Windows: os.startfile (Explorer). DEV-ONLY Linux: xdg-open (proje sonunda silinecek)."""
-    if sys.platform == "win32":
-        os.startfile(str(yol))
-    else:
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(yol)))
+    """Windows: Explorer ile klasörü açar."""
+    os.startfile(str(yol))
 
 
 class BelgeBasWidget(QWidget):
@@ -203,16 +198,10 @@ class BelgeBasWidget(QWidget):
         self._yazdir(pdf_yollar, dlg.kopya.value())
 
     def _yazdir(self, pdf_yollar, kopya=1):
-        """Her belgeyi 'kopya' kez varsayılan yazıcıya gönderir.
-        Windows: ShellExecuteW 'print' fiili (PyQt6'da QtPdf modülü yoktur).
-        DEV-ONLY Linux yedeği: PDF'yi varsayılan programla açar."""
+        """Her belgeyi 'kopya' kez varsayılan yazıcıya gönderir (Windows ShellExecuteW 'print')."""
         kopya = max(1, int(kopya))
-        if sys.platform == "win32":
-            for yol in pdf_yollar:
-                for _ in range(kopya):
-                    if _shell_print(yol) <= 32:
-                        QMessageBox.warning(self, "Yazıcı Hatası", f"Yazdırılamadı: {yol}")
-                        return
-            return
         for yol in pdf_yollar:
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(yol)))
+            for _ in range(kopya):
+                if _shell_print(yol) <= 32:
+                    QMessageBox.warning(self, "Yazıcı Hatası", f"Yazdırılamadı: {yol}")
+                    return

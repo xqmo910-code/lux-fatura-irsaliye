@@ -47,10 +47,7 @@ parser.add_argument("--excel-sayisi", type=int, default=5000)
 parser.add_argument("--pdf-siparis", type=int, default=1000)
 args = parser.parse_args()
 
-os.environ["HOME"] = str(SANDBOX)
-os.environ["XDG_DATA_HOME"] = str(SANDBOX / ".local/share")
-os.environ["XDG_CONFIG_HOME"] = str(SANDBOX / ".config")
-# Windows sandbox'ı: platformdirs Windows'ta bu değişkenleri okur
+# Windows sandbox: platformdirs bu degiskenleri okur
 os.environ["LOCALAPPDATA"] = str(SANDBOX / "AppData" / "Local")
 os.environ["APPDATA"] = str(SANDBOX / "AppData" / "Roaming")
 os.environ["USERPROFILE"] = str(SANDBOX)

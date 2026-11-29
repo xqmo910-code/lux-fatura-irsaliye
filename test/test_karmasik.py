@@ -31,9 +31,9 @@ VERI = TEST / "verileri"
 EXCEL = VERI / "karmasik_20000.xlsx"
 SONUC = TEST / "sonuc_karmasik.json"
 
-os.environ["HOME"] = str(SANDBOX)
-os.environ["XDG_DATA_HOME"] = str(SANDBOX / ".local/share")
-os.environ["XDG_CONFIG_HOME"] = str(SANDBOX / ".config")
+os.environ["LOCALAPPDATA"] = str(SANDBOX / "AppData" / "Local")
+os.environ["APPDATA"] = str(SANDBOX / "AppData" / "Roaming")
+os.environ["USERPROFILE"] = str(SANDBOX)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(PROJE))
 

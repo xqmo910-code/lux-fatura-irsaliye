@@ -10,7 +10,9 @@ from unittest.mock import patch
 
 PROJE = Path(__file__).resolve().parent.parent
 SANDBOX = PROJE / "test" / "sandbox_home"
-os.environ["HOME"] = str(SANDBOX)
+os.environ["LOCALAPPDATA"] = str(SANDBOX / "AppData" / "Local")
+os.environ["APPDATA"] = str(SANDBOX / "AppData" / "Roaming")
+os.environ["USERPROFILE"] = str(SANDBOX)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(PROJE))
 
@@ -31,11 +33,10 @@ dlg.kopya.setValue(3)
 assert "15 sayfa" in dlg.toplam.text(), dlg.toplam.text()
 print("Diyalog OK (varsayılan 1, 3 kopya -> 15 sayfa)")
 
-# 2) Kopya sayısı kadar yazdırma çağrısı (Windows dalı, ShellExecuteW mock)
+# 2) Kopya sayısı kadar yazdırma çağrısı (ShellExecuteW mock)
 w = BelgeBasWidget()
 cagrilar = []
-with patch.object(sys, "platform", "win32"), \
-     patch.object(bb_mod, "_shell_print", side_effect=lambda yol: cagrilar.append(str(yol)) or 33):
+with patch.object(bb_mod, "_shell_print", side_effect=lambda yol: cagrilar.append(str(yol)) or 33):
     w._yazdir(["a.pdf", "b.pdf"], kopya=3)
 assert len(cagrilar) == 6, cagrilar
 assert cagrilar.count("a.pdf") == 3 and cagrilar.count("b.pdf") == 3
@@ -43,15 +44,13 @@ print("Yazdırma OK (2 belge x 3 kopya = 6 çağrı)")
 
 # 3) kopya=0 -> en az 1
 cagrilar.clear()
-with patch.object(sys, "platform", "win32"), \
-     patch.object(bb_mod, "_shell_print", side_effect=lambda yol: cagrilar.append(str(yol)) or 33):
+with patch.object(bb_mod, "_shell_print", side_effect=lambda yol: cagrilar.append(str(yol)) or 33):
     w._yazdir(["a.pdf"], kopya=0)
 assert len(cagrilar) == 1, cagrilar
 print("Kopya alt sınırı OK (0 -> 1)")
 
 # 4) Hata kodu: uyarı göster, çökme
-with patch.object(sys, "platform", "win32"), \
-     patch.object(bb_mod, "_shell_print", return_value=2), \
+with patch.object(bb_mod, "_shell_print", return_value=2), \
      patch("ui.belge_bas.QMessageBox.warning") as uyari:
     w._yazdir(["x.pdf"], kopya=1)
 assert uyari.called

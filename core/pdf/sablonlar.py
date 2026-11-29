@@ -82,21 +82,15 @@ def para_yaz(tutar):
     return f"{s} ₺"
 
 
-# --- Font sırası (HEDEF: Windows) ---
+# --- Font sırası (Windows) ---
 # 1) Projede gömülü font (assets/fonts) - işletim sisteminden bağımsız, ₺ destekli.
 # 2) Windows Arial (hedef işletim sisteminde her zaman var).
-# 3) DEV-ONLY (Linux geliştirme): proje sonunda bu satırlar tamamen silinecek.
 _FONT_ADI = None
 _FONT_KALIN = None
 _ASSETS = Path(__file__).resolve().parents[2] / "assets" / "fonts"
 _CANDIDATES = [
     (str(_ASSETS / "DejaVuSans.ttf"), str(_ASSETS / "DejaVuSans-Bold.ttf")),
     ("C:\\Windows\\Fonts\\arial.ttf", "C:\\Windows\\Fonts\\arialbd.ttf"),
-    # DEV-ONLY Linux yolları (proje sonunda kaldırılacak):
-    ("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-     "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"),
-    ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
 ]
 
 

@@ -1,9 +1,10 @@
-"""Merkezi yol yönetimi.
+"""Merkezi yol yönetimi (Windows).
 
 ASLA ev dizini, AppData veya sürücü harfi gibi sabit yollar buraya yazılmaz.
 Tüm yollar platformdirs üzerinden üretilir:
-- Debian: ~/.local/share/LuxFaturaIrsaliye, ~/.config/LuxFaturaIrsaliye, ~/Belgeler/LuxFaturaIrsaliye
-- Windows: yerel uygulama verisi ve gezgin profili altındaki LuxFaturaIrsaliye klasörleri
+- Veritabanı: %LOCALAPPDATA%\\LuxFaturaIrsaliye\\fatura.db
+- Ayarlar: %APPDATA%\\LuxFaturaIrsaliye\\ayarlar.json
+- PDF çıktısı: Belgeler\\LuxFaturaIrsaliye
 """
 import os
 from pathlib import Path

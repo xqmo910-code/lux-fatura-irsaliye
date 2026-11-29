@@ -5,7 +5,6 @@ birlikte kaydedilir. Sonraki girişlerde anahtar tekrar sorulmaz; süre bitince
 program lisansı da biter (yeniden anahtar istenir).
 """
 import re
-import sys
 import uuid
 from datetime import datetime
 
@@ -19,16 +18,15 @@ _LISANS_RE = re.compile(r"^[A-Z0-9]{8}(-[A-Z0-9]{8}){3}$")
 
 def hwid_uret():
     """Makine kimliği (HWID). Windows: kayıt defterindeki MachineId (sabit)."""
-    if sys.platform == "win32":
-        try:
-            import winreg
-            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\SQMClient") as k:
-                deger, _ = winreg.QueryValueEx(k, "MachineId")
-            if deger:
-                return str(deger).strip()
-        except Exception:
-            pass
-    # DEV-ONLY yedek (Linux geliştirme; Windows'ta üstteki dal çalışır)
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\SQMClient") as k:
+            deger, _ = winreg.QueryValueEx(k, "MachineId")
+        if deger:
+            return str(deger).strip()
+    except Exception:
+        pass
+    # Kayıt defteri okunamazsa sabit yedek kimlik (aynı makinede aynı kalır)
     return f"{uuid.getnode():012X}-{uuid.uuid5(uuid.NAMESPACE_DNS, 'lux-fatura').hex[:8]}"
 
 

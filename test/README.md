@@ -1,34 +1,38 @@
-# DEV-ONLY (Linux geliştirme): proje sonunda tamamen silinecek
-# (Hedef: Windows. Aşağıdaki test klasörü Linux sandbox'ına dayanır.)
+# Test klasörü — tamamı hayali veridir (Windows)
 
-Bu klasördeki her şey sahtedir; gerçek kullanıcı verisine (`~/.local/share/LuxFaturaIrsaliye`,
-`~/Belgeler/LuxFaturaIrsaliye`) dokunmaz. Test, `HOME`/`XDG` ortam değişkenlerini
-`test/sandbox_home` altına yönlendirir.
+Bu klasördeki her şey sahtedir; gerçek kullanıcı verisine (`%LOCALAPPDATA%\LuxFaturaIrsaliye`,
+`Belgeler\LuxFaturaIrsaliye`) dokunmaz. Test, `LOCALAPPDATA`/`APPDATA` ortam değişkenlerini
+`test/sandbox_home` altına yönlendirir. Windows CI'da (`.github/workflows/test-windows.yml`) koşar.
 
 ## İçerik
 
 | Dosya | Açıklama |
 |---|---|
-| `test_dev_veri.py` | Devasa yük testi scripti (aşağıda) |
-| `verileri/fake_siparisler.xlsx` | 5000 satır sahte sipariş (test çalışınca üretilir) |
-| `verileri/fake_logo.png` | Pillow ile üretilen sahte logo |
-| `sandbox_home/` | İzole test veritabanı + üretilen PDF'ler (otomatik temizlenir) |
-| `sonuc.json` | Son test run'ının özeti (süre, adet, belge no aralığı) |
+| `test_dev_veri.py` | Devasa yük testi (5000 Excel + 1000 siparişe 2000 PDF) |
+| `test_karmasik.py` | Karmaşık + 20.000 satır sınır testi |
+| `test_yazdir.py` | Yazdırma (kopya sayısı) testleri |
+| `test_lisans.py` | Lisans testleri (sunucuya gitmez, mock) |
+| `ekran_goruntusu.py` | UI ekran görüntüleri (`ui_goruntuleri/*.png`) |
+| `verileri/fake_siparisler.xlsx` | Sahte siparişler (test çalışınca üretilir) |
+| `sandbox_home/` | İzole test veritabanı (otomatik temizlenir) |
+| `sonuc.json`, `sonuc_karmasik.json` | Son test özetleri |
 
-## Çalıştırma
+## Çalıştırma (Windows)
 
-```bash
-source .venv/bin/activate
-python test/test_dev_veri.py            # 5000 Excel satırı + 1000 siparişe 2000 PDF
-python test/test_dev_veri.py --keep     # PDF'leri silme, sandbox'ta bırak
-python test/test_dev_veri.py --excel-sayisi 20000 --pdf-siparis 5000   # daha devasa
+```bat
+.venv\Scripts\activate
+set QT_QPA_PLATFORM=offscreen
+python test\test_dev_veri.py
+python test\test_lisans.py
 ```
 
 ## Test neyi doğrular?
-1. Hayali firma + logo kaydı
-2. 5000 satırlık Excel'in gerçek yükleme akışıyla DB'ye girmesi
-3. Aynı Excel tekrar yüklenince 0 yeni kayıt (UNIQUE koruması)
-4. Arama filtresi + Tümünü Seç (5000)
-5. 1000 siparişe Fatura+İrsaliye = 2000 PDF üretimi ve süresi
-6. Belge numaralarının tekil/sıralı olması (`FTR-2026-000001` …), `belge_log` sayısı
-7. Örnek PDF'te `₺`, Türkçe karakterler ve yazıyla toplam
+
+- 5000 satırlık Excel'in gerçek yükleme akışıyla DB'ye girmesi
+- Aynı Excel tekrar yüklenince 0 yeni kayıt (UNIQUE koruması)
+- Arama filtresi + Tümünü Seç (5000)
+- 1000 siparişe Fatura+İrsaliye = 2000 PDF üretimi ve süresi
+- Belge numaralarının tekil/sıralı olması, `belge_log` sayısı
+- Örnek PDF'te `₺`, Türkçe karakterler ve yazıyla toplam
+- Kopya sayısı seçimi ve yazdırma çağrı sayısı
+- Lisans: biçim, HWID, valid/invalid, çevrimdışı, süre dolumu

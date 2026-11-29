@@ -1,9 +1,9 @@
 {
-  "baslangic": "2026-11-29 19:23:11",
+  "baslangic": "2026-11-29 19:29:25",
   "excel_satir": 5000,
-  "excel_sure_sn": 0.24,
-  "excel_yukleme_sure_sn": 0.4,
-  "pdf_sure_sn": 6.03,
+  "excel_sure_sn": 0.23,
+  "excel_yukleme_sure_sn": 0.36,
+  "pdf_sure_sn": 3.36,
   "pdf_sayisi_beklenen": 400,
   "pdf_toplam_kb": 18399.8,
   "ftr_ilk_son": [
@@ -14,6 +14,6 @@
     "IRS-2026-000001",
     "IRS-2026-000200"
   ],
-  "bitis": "2026-11-29 19:23:18",
+  "bitis": "2026-11-29 19:29:29",
   "durum": "GEÇTİ"
 }

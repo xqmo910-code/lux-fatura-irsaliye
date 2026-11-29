@@ -12,7 +12,9 @@ from unittest.mock import patch
 
 PROJE = Path(__file__).resolve().parent.parent
 SANDBOX = PROJE / "test" / "sandbox_home"
-os.environ["HOME"] = str(SANDBOX)
+os.environ["LOCALAPPDATA"] = str(SANDBOX / "AppData" / "Local")
+os.environ["APPDATA"] = str(SANDBOX / "AppData" / "Roaming")
+os.environ["USERPROFILE"] = str(SANDBOX)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(PROJE))
 
