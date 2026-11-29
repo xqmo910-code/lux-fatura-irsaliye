@@ -2,6 +2,7 @@
 import os
 import re
 from datetime import datetime
+from pathlib import Path
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QMessageBox,
@@ -198,10 +199,22 @@ class BelgeBasWidget(QWidget):
         self._yazdir(pdf_yollar, dlg.kopya.value())
 
     def _yazdir(self, pdf_yollar, kopya=1):
-        """Her belgeyi 'kopya' kez varsayılan yazıcıya gönderir (Windows ShellExecuteW 'print')."""
+        """Her belgeyi 'kopya' kez varsayılan yazıcıya gönderir (Windows ShellExecuteW 'print').
+        Başarısız olursa hata kodunu gösterir ve PDF'yi varsayılan okuyucuda açar (Ctrl+P yedeği)."""
         kopya = max(1, int(kopya))
         for yol in pdf_yollar:
+            if not Path(yol).exists():
+                QMessageBox.warning(self, "Dosya Yok", f"PDF bulunamadı: {yol}")
+                continue
             for _ in range(kopya):
-                if _shell_print(yol) <= 32:
-                    QMessageBox.warning(self, "Yazıcı Hatası", f"Yazdırılamadı: {yol}")
+                kod = _shell_print(yol)
+                if kod <= 32:
+                    QMessageBox.warning(
+                        self, "Yazdırılamadı",
+                        f"Yazıcıya gönderilemedi (hata kodu {kod}).\n"
+                        f"PDF açılıyor; oradan Ctrl+P ile yazdırabilirsiniz.\n\n{yol}")
+                    try:
+                        os.startfile(str(yol))  # Windows: varsayılan PDF okuyucuda aç
+                    except Exception:
+                        pass
                     return
