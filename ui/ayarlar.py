@@ -4,7 +4,7 @@ import re
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPixmap
-from PyQt6.QtWidgets import (QCheckBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
+from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
                              QLineEdit, QMessageBox, QPushButton, QTextEdit, QVBoxLayout, QWidget)
 
 from core import db
@@ -139,6 +139,10 @@ class AyarlarWidget(QWidget):
         self.kdv_dahil = QCheckBox("Birim fiyatlar KDV dahildir")
         self.kdv_dahil.setMinimumHeight(48)
         layout.addWidget(self.kdv_dahil)
+        layout.addWidget(QLabel("Varsayılan yazıcı:"))
+        self.yazici_kutu = QComboBox()
+        self.yazici_kutu.setMinimumHeight(48)
+        layout.addWidget(self.yazici_kutu)
         self.lisans_bilgi = QLabel("")
         layout.addWidget(self.lisans_bilgi)
         lisans_btn = QPushButton("Lisansı Değiştir")
@@ -154,6 +158,9 @@ class AyarlarWidget(QWidget):
     def _kaydet(self):
         if self.form.kaydet():
             db.set_ayar("kdv_dahil", "1" if self.kdv_dahil.isChecked() else "0")
+            secili = self.yazici_kutu.currentData()
+            if secili:
+                db.set_ayar("varsayilan_yazici", secili)
             QMessageBox.information(self, "Kaydedildi", "Firma bilgileri kaydedildi.")
 
     def _lisans_degisti(self):
@@ -164,6 +171,13 @@ class AyarlarWidget(QWidget):
     def tazele(self):
         self.form.yukle()
         self.kdv_dahil.setChecked(db.get_ayar("kdv_dahil", "0") == "1")
+        from core.yazdir import yazicilari_listele
+        self.yazici_kutu.clear()
+        kayitli = db.get_ayar("varsayilan_yazici", "")
+        for ad in yazicilari_listele():
+            self.yazici_kutu.addItem(ad, ad)
+            if ad == kayitli:
+                self.yazici_kutu.setCurrentIndex(self.yazici_kutu.count() - 1)
         from core import lisans as _lisans
         cache = _lisans.lisans_cache()
         self.lisans_bilgi.setText(f"Lisans bitişi: {cache['bitis'] or '-'}")

@@ -1,7 +1,8 @@
 """Belge Bas ekranı: tek panel, 2 kart (Fatura / İrsaliye), dev BAS butonu.
 
-Not: Program yalnızca PDF üretir. Yazdırma kullanıcı tarafında yapılır
-(PDF'yi açıp Ctrl+P)."""
+Not: Yazdırma, BAS sonrası açılan "Yazıcıya Gönder" butonuyla yapılır
+(Windows sistem yazdırması). Program PDF üretir; yazıcıya gönderim
+sistem üzerinden olur."""
 import os
 import re
 from datetime import datetime
@@ -126,23 +127,31 @@ class BelgeBasWidget(QWidget):
                 olusan.append(str(yol))
             if s.get("id"):
                 db.update_durum(s["id"], "Basıldı")
-        self._basari_dialog(len(olusan), hedef_klasor)
+        self._basari_dialog(len(olusan), hedef_klasor, olusan)
 
-    def _basari_dialog(self, adet, klasor):
+    def _basari_dialog(self, adet, klasor, pdf_yollari):
         dlg = QDialog(self)
         dlg.setWindowTitle("Hazır")
         layout = QVBoxLayout()
         layout.addWidget(QLabel(f"Tamam, {adet} belge hazır."))
-        layout.addWidget(QLabel("Yazdırmak için PDF'yi açıp Ctrl+P'ye basabilirsiniz."))
+        layout.addWidget(QLabel("Yazdırmak için 'Yazıcıya Gönder'e basabilir veya PDF'yi açıp Ctrl+P'ye basabilirsiniz."))
         satir = QHBoxLayout()
         klasor_btn = QPushButton("Klasörü Aç")
         klasor_btn.setMinimumHeight(48)
         klasor_btn.clicked.connect(lambda: _klasor_ac(klasor))
+        yazici_btn = QPushButton("Yazıcıya Gönder")
+        yazici_btn.setMinimumHeight(48)
+        yazici_btn.clicked.connect(lambda: self._yazdirma_ac(pdf_yollari))
         kapat = QPushButton("Kapat")
         kapat.setMinimumHeight(48)
         kapat.clicked.connect(dlg.accept)
         satir.addWidget(klasor_btn)
+        satir.addWidget(yazici_btn)
         satir.addWidget(kapat)
         layout.addLayout(satir)
         dlg.setLayout(layout)
         dlg.exec()
+
+    def _yazdirma_ac(self, pdf_yollari):
+        from ui.yazdir import YazdirPencere
+        YazdirPencere(pdf_yollari, self).exec()
