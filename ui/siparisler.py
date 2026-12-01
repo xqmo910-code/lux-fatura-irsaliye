@@ -15,11 +15,16 @@ ALANLAR = [
     ("urun_adi", "Ürün Adı"),
     ("adet", "Adet"),
     ("birim_fiyat", "Birim Fiyat"),
+    ("kdv_orani", "KDV Oranı"),
     ("musteri_ad", "Müşteri Ad"),
     ("vergi_no", "Vergi No"),
     ("musteri_adres", "Adres"),
     ("musteri_telefon", "Telefon"),
 ]
+
+# Örnek şablon: 7 sütun
+SABLON_BASLIKLAR = ["Müşteri Adı", "Vergi No", "Ürün Adı", "Adet", "Birim Fiyat", "KDV Oranı", "Tarih"]
+SABLON_ORNEK = ["Örnek Müşteri", "1234567890", "Örnek Ürün", 2, 250.0, 20, "2026-11-29"]
 
 
 def _norm(s):
@@ -38,7 +43,7 @@ def _sayi(v):
         return 0.0
     if isinstance(v, (int, float)):
         return float(v)
-    s = str(v).strip().replace("₺", "").replace("TL", "").strip()
+    s = str(v).strip().replace("₺", "").replace("%", "").replace("TL", "").strip()
     s = s.replace(".", "").replace(",", ".")  # 1.250,00 -> 1250.00 ; 250,50 -> 250.50
     return float(s)
 
@@ -101,8 +106,8 @@ class SutunEslemeDialog(QDialog):
             return
         wb = Workbook()
         ws = wb.active
-        ws.append([ad for _a, ad in ALANLAR])
-        ws.append(["SIP-001", "2026-11-29", "Örnek Ürün", 2, 250.0, "Örnek Müşteri", "1234567890", "Örnek Adres", "0500 000 00 00"])
+        ws.append(SABLON_BASLIKLAR)
+        ws.append(SABLON_ORNEK)
         wb.save(yol)
         QMessageBox.information(self, "Şablon", "Şablon indirildi.")
 
@@ -139,8 +144,9 @@ class ManuelEkleDialog(QDialog):
         try:
             deger["adet"] = int(_sayi(deger["adet"]))
             deger["birim_fiyat"] = _sayi(deger["birim_fiyat"])
+            deger["kdv_orani"] = _sayi(deger["kdv_orani"]) if deger["kdv_orani"] else 20
         except ValueError:
-            QMessageBox.warning(self, "Bilgi Eksik", "Adet ve Birim Fiyat sayı olmalı.")
+            QMessageBox.warning(self, "Bilgi Eksik", "Adet, Birim Fiyat ve KDV Oranı sayı olmalı.")
             return
         if self.duzenlenen_id:
             if not db.update_siparis(self.duzenlenen_id, deger):
@@ -191,6 +197,19 @@ class SiparislerWidget(QWidget):
         self._satir_id = []
         self._secili_ids = set()
         layout = QVBoxLayout()
+        # Sabit KDV: doluysa tüm ürünler bu oranla, boşsa her ürün kendi KDV'sini kullanır
+        sabit_satir = QHBoxLayout()
+        from PyQt6.QtWidgets import QLabel as _Lbl
+        sabit_satir.addWidget(_Lbl("Sabit KDV (%):"))
+        self.sabit_kdv = QLineEdit()
+        self.sabit_kdv.setPlaceholderText("boş = değişken (her ürünün kendi KDV'si)")
+        self.sabit_kdv.setMaximumWidth(320)
+        self.sabit_kdv.setMinimumHeight(48)
+        self.sabit_kdv.setText(db.get_ayar("sabit_kdv", ""))
+        self.sabit_kdv.editingFinished.connect(self._sabit_kdv_kaydet)
+        sabit_satir.addWidget(self.sabit_kdv)
+        sabit_satir.addStretch()
+        layout.addLayout(sabit_satir)
         ust = QHBoxLayout()
         excel_btn = QPushButton("Excel'den Yükle")
         excel_btn.setMinimumHeight(48)
@@ -228,8 +247,8 @@ class SiparislerWidget(QWidget):
         secim.addWidget(duzenle)
         secim.addWidget(sil)
         layout.addLayout(secim)
-        self.tablo = QTableWidget(0, 9)
-        self.tablo.setHorizontalHeaderLabels(["Seçim", "Sipariş No", "Tarih", "Ürün", "Adet", "Birim Fiyat", "Tutar", "Müşteri", "Durum"])
+        self.tablo = QTableWidget(0, 10)
+        self.tablo.setHorizontalHeaderLabels(["Seçim", "Sipariş No", "Tarih", "Ürün", "Adet", "Birim Fiyat", "KDV %", "Tutar", "Müşteri", "Durum"])
         self.tablo.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.tablo.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.tablo.cellDoubleClicked.connect(self._detay)
@@ -239,6 +258,16 @@ class SiparislerWidget(QWidget):
         layout.addWidget(self.tablo)
         self.setLayout(layout)
         self.tazele()
+
+    def _sabit_kdv_kaydet(self):
+        deger = self.sabit_kdv.text().strip().replace("%", "").replace(",", ".")
+        if deger:
+            try:
+                float(deger)
+            except ValueError:
+                QMessageBox.warning(self, "Sabit KDV", "Sabit KDV sayı olmalı (örn. 10) veya boş bırakılmalı.")
+                return
+        db.set_ayar("sabit_kdv", deger)
 
     def _secim_degisti_item(self, item):
         if item is None or item.column() != 0:
@@ -324,13 +353,14 @@ class SiparislerWidget(QWidget):
             self._satir_id.append(sid)
             adet = int(s.get("adet") or 0)
             fiyat = float(s.get("birim_fiyat") or 0)
+            kdv = float(s.get("kdv_orani") or 20)
             secim = QTableWidgetItem()
             secim.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
             secim.setCheckState(Qt.CheckState.Checked if sid in self._secili_ids else Qt.CheckState.Unchecked)
             degerler = [None, s.get("siparis_no", ""), s.get("tarih", ""), s.get("urun_adi", ""),
-                        str(adet), f"{fiyat:,.2f}", f"{adet * fiyat:,.2f}", s.get("musteri_ad", ""), s.get("durum", "Yeni")]
+                        str(adet), f"{fiyat:,.2f}", f"{kdv:g}", f"{adet * fiyat:,.2f}", s.get("musteri_ad", ""), s.get("durum", "Yeni")]
             self.tablo.setItem(row, 0, secim)
-            for col in range(1, 9):
+            for col in range(1, 10):
                 self.tablo.setItem(row, col, QTableWidgetItem(str(degerler[col])))
         self.tablo.blockSignals(False)
 
@@ -356,7 +386,8 @@ class SiparislerWidget(QWidget):
         esleme = dlg.esleme()
         toplu = []
         atlanan = 0
-        for satir in satirlar[1:]:
+        damga = datetime.now().strftime("%Y%m%d%H%M%S")
+        for i, satir in enumerate(satirlar[1:], start=1):
             if satir is None or all(v is None or str(v).strip() == "" for v in satir):
                 continue
             def al(alan):
@@ -369,6 +400,7 @@ class SiparislerWidget(QWidget):
                     "urun_adi": str(al("urun_adi")).strip() if al("urun_adi") is not None else "",
                     "adet": int(_sayi(al("adet"))),
                     "birim_fiyat": _sayi(al("birim_fiyat")),
+                    "kdv_orani": _sayi(al("kdv_orani")) if esleme.get("kdv_orani") is not None else 20,
                     "musteri_ad": str(al("musteri_ad")).strip() if al("musteri_ad") is not None else "",
                     "vergi_no": _siparis_no_str(al("vergi_no")),
                     "musteri_adres": str(al("musteri_adres")).strip() if al("musteri_adres") is not None else "",
@@ -378,7 +410,7 @@ class SiparislerWidget(QWidget):
                 atlanan += 1  # sayı bozuk satırı atla, import dursun diye değil
                 continue
             if not siparis["siparis_no"]:
-                continue
+                siparis["siparis_no"] = f"EXCEL-{damga}-{i}"  # şablonda Sipariş No yoksa otomatik
             toplu.append(siparis)
         eklenen = db.add_siparisler(toplu)  # tek transaction (dev Excel'lerde hızlı)
         self.tazele()

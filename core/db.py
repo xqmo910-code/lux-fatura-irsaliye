@@ -27,6 +27,7 @@ def init_db():
             urun_adi TEXT,
             adet INTEGER,
             birim_fiyat REAL,
+            kdv_orani REAL DEFAULT 20,
             musteri_ad TEXT,
             vergi_no TEXT,
             musteri_adres TEXT,
@@ -43,6 +44,10 @@ def init_db():
         );
         CREATE TABLE IF NOT EXISTS belge_sayac (tur TEXT PRIMARY KEY, son_no INTEGER DEFAULT 0);
         """)
+        # Eski veritabanlarına kdv_orani kolonunu ekle (migration)
+        kolonlar = [r[1] for r in conn.execute("PRAGMA table_info(siparisler)").fetchall()]
+        if "kdv_orani" not in kolonlar:
+            conn.execute("ALTER TABLE siparisler ADD COLUMN kdv_orani REAL DEFAULT 20")
         conn.commit()
     finally:
         conn.close()
@@ -98,15 +103,22 @@ def firma_complete():
 
 
 # --- siparişler ---
+def _kdv(siparis):
+    try:
+        return float(siparis.get("kdv_orani") or 20)
+    except (TypeError, ValueError):
+        return 20.0
+
+
 def add_siparis(siparis):
     """Siparişi ekler, id döner. Aynı siparis_no varsa None döner (atla)."""
     conn = baglan()
     try:
         cur = conn.execute(
-            "INSERT OR IGNORE INTO siparisler(siparis_no,tarih,urun_adi,adet,birim_fiyat,musteri_ad,vergi_no,musteri_adres,musteri_telefon,durum) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO siparisler(siparis_no,tarih,urun_adi,adet,birim_fiyat,kdv_orani,musteri_ad,vergi_no,musteri_adres,musteri_telefon,durum) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             (siparis.get("siparis_no",""), siparis.get("tarih",""), siparis.get("urun_adi",""),
-             int(siparis.get("adet") or 0), float(siparis.get("birim_fiyat") or 0),
+             int(siparis.get("adet") or 0), float(siparis.get("birim_fiyat") or 0), _kdv(siparis),
              siparis.get("musteri_ad",""), siparis.get("vergi_no",""),
              siparis.get("musteri_adres",""), siparis.get("musteri_telefon",""),
              siparis.get("durum","Yeni")))
@@ -123,10 +135,10 @@ def add_siparisler(siparisler):
         eklenen = 0
         for s in siparisler:
             cur = conn.execute(
-                "INSERT OR IGNORE INTO siparisler(siparis_no,tarih,urun_adi,adet,birim_fiyat,musteri_ad,vergi_no,musteri_adres,musteri_telefon,durum) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                "INSERT OR IGNORE INTO siparisler(siparis_no,tarih,urun_adi,adet,birim_fiyat,kdv_orani,musteri_ad,vergi_no,musteri_adres,musteri_telefon,durum) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                 (s.get("siparis_no", ""), s.get("tarih", ""), s.get("urun_adi", ""),
-                 int(s.get("adet") or 0), float(s.get("birim_fiyat") or 0),
+                 int(s.get("adet") or 0), float(s.get("birim_fiyat") or 0), _kdv(s),
                  s.get("musteri_ad", ""), s.get("vergi_no", ""),
                  s.get("musteri_adres", ""), s.get("musteri_telefon", ""),
                  s.get("durum", "Yeni")))
@@ -177,9 +189,9 @@ def update_siparis(siparis_id, siparis):
     try:
         try:
             cur = conn.execute(
-                "UPDATE siparisler SET siparis_no=?,tarih=?,urun_adi=?,adet=?,birim_fiyat=?,musteri_ad=?,vergi_no=?,musteri_adres=?,musteri_telefon=? WHERE id=?",
+                "UPDATE siparisler SET siparis_no=?,tarih=?,urun_adi=?,adet=?,birim_fiyat=?,kdv_orani=?,musteri_ad=?,vergi_no=?,musteri_adres=?,musteri_telefon=? WHERE id=?",
             (siparis.get("siparis_no", ""), siparis.get("tarih", ""), siparis.get("urun_adi", ""),
-             int(siparis.get("adet") or 0), float(siparis.get("birim_fiyat") or 0),
+             int(siparis.get("adet") or 0), float(siparis.get("birim_fiyat") or 0), _kdv(siparis),
              siparis.get("musteri_ad", ""), siparis.get("vergi_no", ""),
              siparis.get("musteri_adres", ""), siparis.get("musteri_telefon", ""), siparis_id))
             conn.commit()

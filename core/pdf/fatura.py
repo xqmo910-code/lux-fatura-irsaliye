@@ -33,17 +33,24 @@ def uret_fatura(siparis, firma, pdf_yolu, belge_no=None):
     tablo, ara_toplam = urun_tablosu(siparis, st)
     story.append(tablo)
     story.append(Spacer(1, 3 * mm))
+    # KDV oranı: Sabit KDV doluysa hepsi onunla, boşsa siparişin kendi oranı
+    sabit = (db.get_ayar("sabit_kdv", "") or "").strip().replace("%", "").replace(",", ".")
+    try:
+        oran = float(sabit) if sabit else float(siparis.get("kdv_orani") or 20)
+    except ValueError:
+        oran = 20.0
     kdv_dahil = db.get_ayar("kdv_dahil", "0") == "1"
-    if kdv_dahil:  # birim fiyat KDV dahil: toplam = ara + KDV, KDV = toplam/6
+    if kdv_dahil:  # birim fiyat KDV dahil
         genel = ara_toplam
-        kdv = genel - genel / 1.2
+        kdv = genel - genel / (1 + oran / 100)
         ara_toplam = genel - kdv
-    else:  # varsayılan: birim fiyat KDV hariç
-        kdv = ara_toplam * 0.20
+    else:  # birim fiyat KDV hariç
+        kdv = ara_toplam * (oran / 100)
         genel = ara_toplam + kdv
+    oran_yazi = str(int(oran)) if float(oran).is_integer() else str(oran).replace(".", ",")
     ozet = Table([
         [Paragraph("Ara Toplam (KDV Hariç)", st["normal"]), Paragraph(para_yaz(ara_toplam), st["normal"])],
-        [Paragraph("KDV (%20)", st["normal"]), Paragraph(para_yaz(kdv), st["normal"])],
+        [Paragraph(f"KDV (%{oran_yazi})", st["normal"]), Paragraph(para_yaz(kdv), st["normal"])],
         [Paragraph("<b>Genel Toplam (KDV Dahil)</b>", st["toplam"]), Paragraph(f"<b>{para_yaz(genel)}</b>", st["toplam"])],
     ], colWidths=[110 * mm, 70 * mm])
     ozet.setStyle(TableStyle([
