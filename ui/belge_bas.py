@@ -15,6 +15,7 @@ from core import db
 from core.paths import PDF_OUTPUT
 from core.pdf.fatura import uret_fatura
 from core.pdf.irsaliye import uret_irsaliye
+from core.pdf.ubl import uret_ubl
 
 
 class SecimKarti(QFrame):
@@ -119,6 +120,9 @@ class BelgeBasWidget(QWidget):
                 uret_fatura(s, firma, yol, belge_no=belge_no)
                 db.add_belge_log(s.get("siparis_no", ""), "Fatura", belge_no, yol)
                 olusan.append(str(yol))
+                xml_yol = hedef_klasor / f"{ad}_fatura.xml"
+                uret_ubl(s, firma, xml_yol, belge_no=belge_no)
+                db.add_belge_log(s.get("siparis_no", ""), "Fatura XML", belge_no, xml_yol)
             if self.kart_irsaliye.secili:
                 belge_no = db.next_belge_no("IRS", simdi.year)
                 yol = hedef_klasor / f"{ad}_irsaliye.pdf"

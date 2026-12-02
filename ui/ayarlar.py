@@ -4,7 +4,7 @@ import re
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPixmap
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
+from PyQt6.QtWidgets import (QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
                              QLineEdit, QMessageBox, QPushButton, QTextEdit, QVBoxLayout, QWidget)
 
 from core import db
@@ -136,9 +136,6 @@ class AyarlarWidget(QWidget):
         layout.addWidget(QLabel("Firma Bilgileri", objectName="sekme_baslik"))
         self.form = FirmaForm()
         layout.addWidget(self.form)
-        self.kdv_dahil = QCheckBox("Birim fiyatlar KDV dahildir")
-        self.kdv_dahil.setMinimumHeight(48)
-        layout.addWidget(self.kdv_dahil)
         layout.addWidget(QLabel("Varsayılan yazıcı:"))
         self.yazici_kutu = QComboBox()
         self.yazici_kutu.setMinimumHeight(48)
@@ -157,7 +154,6 @@ class AyarlarWidget(QWidget):
 
     def _kaydet(self):
         if self.form.kaydet():
-            db.set_ayar("kdv_dahil", "1" if self.kdv_dahil.isChecked() else "0")
             secili = self.yazici_kutu.currentData()
             if secili:
                 db.set_ayar("varsayilan_yazici", secili)
@@ -170,7 +166,6 @@ class AyarlarWidget(QWidget):
 
     def tazele(self):
         self.form.yukle()
-        self.kdv_dahil.setChecked(db.get_ayar("kdv_dahil", "0") == "1")
         from core.yazdir import yazicilari_listele
         self.yazici_kutu.clear()
         kayitli = db.get_ayar("varsayilan_yazici", "")

@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (QComboBox, QDialog, QFileDialog, QFormLayout, QHBox
                              QTableWidgetItem, QVBoxLayout, QWidget)
 
 from core import db
+from core.kdv import KDV_HATA, kdv_coz
 
 ALANLAR = [
     ("siparis_no", "Sipariş No"),
@@ -144,9 +145,13 @@ class ManuelEkleDialog(QDialog):
         try:
             deger["adet"] = int(_sayi(deger["adet"]))
             deger["birim_fiyat"] = _sayi(deger["birim_fiyat"])
-            deger["kdv_orani"] = _sayi(deger["kdv_orani"]) if deger["kdv_orani"] else 20
+            oran, hata = kdv_coz(deger["kdv_orani"]) if deger["kdv_orani"] else (1.0, False)
+            if hata:
+                QMessageBox.warning(self, "KDV Oranı", KDV_HATA)
+                return
+            deger["kdv_orani"] = oran
         except ValueError:
-            QMessageBox.warning(self, "Bilgi Eksik", "Adet, Birim Fiyat ve KDV Oranı sayı olmalı.")
+            QMessageBox.warning(self, "Bilgi Eksik", "Adet ve Birim Fiyat sayı olmalı.")
             return
         if self.duzenlenen_id:
             if not db.update_siparis(self.duzenlenen_id, deger):
@@ -353,7 +358,7 @@ class SiparislerWidget(QWidget):
             self._satir_id.append(sid)
             adet = int(s.get("adet") or 0)
             fiyat = float(s.get("birim_fiyat") or 0)
-            kdv = float(s.get("kdv_orani") or 20)
+            kdv = float(s.get("kdv_orani") or 1)
             secim = QTableWidgetItem()
             secim.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
             secim.setCheckState(Qt.CheckState.Checked if sid in self._secili_ids else Qt.CheckState.Unchecked)
@@ -361,7 +366,12 @@ class SiparislerWidget(QWidget):
                         str(adet), f"{fiyat:,.2f}", f"{kdv:g}", f"{adet * fiyat:,.2f}", s.get("musteri_ad", ""), s.get("durum", "Yeni")]
             self.tablo.setItem(row, 0, secim)
             for col in range(1, 10):
-                self.tablo.setItem(row, col, QTableWidgetItem(str(degerler[col])))
+                item = QTableWidgetItem(str(degerler[col]))
+                if s.get("kdv_hata"):
+                    from PyQt6.QtGui import QColor
+                    item.setBackground(QColor("#FECACA"))
+                    item.setToolTip(s["kdv_hata"])
+                self.tablo.setItem(row, col, item)
         self.tablo.blockSignals(False)
 
     def _excel_yukle(self):
@@ -400,7 +410,8 @@ class SiparislerWidget(QWidget):
                     "urun_adi": str(al("urun_adi")).strip() if al("urun_adi") is not None else "",
                     "adet": int(_sayi(al("adet"))),
                     "birim_fiyat": _sayi(al("birim_fiyat")),
-                    "kdv_orani": _sayi(al("kdv_orani")) if esleme.get("kdv_orani") is not None else 20,
+                    "kdv_orani": 1.0,
+                    "kdv_hata": "",
                     "musteri_ad": str(al("musteri_ad")).strip() if al("musteri_ad") is not None else "",
                     "vergi_no": _siparis_no_str(al("vergi_no")),
                     "musteri_adres": str(al("musteri_adres")).strip() if al("musteri_adres") is not None else "",
@@ -409,6 +420,14 @@ class SiparislerWidget(QWidget):
             except ValueError:
                 atlanan += 1  # sayı bozuk satırı atla, import dursun diye değil
                 continue
+            # KDV çöz: boş/eksik -> %1 (hata yok); anlaşılamaz/aralık dışı -> hatalı işaretle
+            ham_kdv = al("kdv_orani") if esleme.get("kdv_orani") is not None else None
+            oran, hata = kdv_coz(ham_kdv)
+            if hata:
+                siparis["kdv_hata"] = KDV_HATA
+                siparis["kdv_orani"] = 1.0
+            else:
+                siparis["kdv_orani"] = oran
             if not siparis["siparis_no"]:
                 siparis["siparis_no"] = f"EXCEL-{damga}-{i}"  # şablonda Sipariş No yoksa otomatik
             toplu.append(siparis)
