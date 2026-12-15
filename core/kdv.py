@@ -38,11 +38,13 @@ def kdv_coz(deger):
 
 
 def etkin_oran(siparis, sabit_kdv=""):
-    """Sabit KDV doluysa o, yoksa satırın kendi oranı (yoksa %1)."""
+    """Sabit KDV doluysa o (0-50 arasıysa), yoksa satırın kendi oranı (yoksa %1)."""
     sabit = (sabit_kdv or "").strip().replace("%", "").replace(",", ".")
     if sabit:
         try:
-            return float(sabit)
+            oran = float(sabit)
+            if 0 <= oran <= 50:
+                return oran
         except ValueError:
             pass
     oran, hata = kdv_coz(siparis.get("kdv_orani"))
@@ -50,6 +52,12 @@ def etkin_oran(siparis, sabit_kdv=""):
 
 
 def hesapla(tutar, oran):
-    """(net, kdv) döner: net = tutar / (1 + oran/100), kdv = tutar - net."""
+    """(net, kdv) döner: net = tutar / (1 + oran/100), kdv = tutar - net.
+    Oran 0-50 dışındaysa kırpılır (sıfıra bölme koruması)."""
+    try:
+        oran = float(oran)
+    except (TypeError, ValueError):
+        oran = VARSAYILAN_KDV
+    oran = max(0.0, min(50.0, oran))
     net = tutar / (1 + oran / 100)
     return net, tutar - net

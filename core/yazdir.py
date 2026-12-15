@@ -26,8 +26,8 @@ def yazicilari_listele():
         return []
 
 
-def pdf_yazdir(pdf_yolu):
-    """PDF'yi sistemin varsayılan yazıcısına gönderir.
+def pdf_yazdir(pdf_yolu, yazici=None):
+    """PDF'yi yazıcıya gönderir (yazici verilirse o yazıcıya 'printto').
 
     Dönüş: True = gönderildi, False = gönderilemedi / dosya yok.
     Crash vermez.
@@ -36,6 +36,11 @@ def pdf_yazdir(pdf_yolu):
         if not Path(str(pdf_yolu)).exists():
             return False
         import ctypes
+        if yazici:
+            h = ctypes.windll.shell32.ShellExecuteW(
+                None, "printto", str(pdf_yolu), str(yazici), None, 0)
+            if int(h) > 32:
+                return True
         h = ctypes.windll.shell32.ShellExecuteW(
             None, "print", str(pdf_yolu), None, None, 0)
         if int(h) > 32:

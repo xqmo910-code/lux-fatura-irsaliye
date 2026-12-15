@@ -231,14 +231,19 @@ def update_durum(siparis_id, durum):
 
 # --- belge sayacı ve log ---
 def next_belge_no(tur, yil=None):
-    """tur: 'FTR' veya 'IRS'. Örn: FTR-2026-000001"""
+    """tur: 'FTR' veya 'IRS'. Örn: FTR-2026-000001. Sayaç her yıl sıfırlanır."""
     yil = yil or datetime.now().year
+    anahtar = f"{tur}-{yil}"  # yıl bazlı sayaç
     conn = baglan()
     try:
-        conn.execute("INSERT OR IGNORE INTO belge_sayac(tur,son_no) VALUES(?,0)", (tur,))
-        conn.execute("UPDATE belge_sayac SET son_no=son_no+1 WHERE tur=?", (tur,))
+        cur = conn.execute("INSERT OR IGNORE INTO belge_sayac(tur,son_no) VALUES(?,0)", (anahtar,))
+        if cur.rowcount:  # yeni yıl: eski sayaçtan devral (aynı yılsa), yoksa 0'dan başla
+            eski = conn.execute("SELECT son_no FROM belge_sayac WHERE tur=?", (tur,)).fetchone()
+            if eski and yil == datetime.now().year:
+                conn.execute("UPDATE belge_sayac SET son_no=? WHERE tur=?", (eski[0], anahtar))
+        conn.execute("UPDATE belge_sayac SET son_no=son_no+1 WHERE tur=?", (anahtar,))
         conn.commit()
-        son = conn.execute("SELECT son_no FROM belge_sayac WHERE tur=?", (tur,)).fetchone()[0]
+        son = conn.execute("SELECT son_no FROM belge_sayac WHERE tur=?", (anahtar,)).fetchone()[0]
         return f"{tur}-{yil}-{son:06d}"
     finally:
         conn.close()

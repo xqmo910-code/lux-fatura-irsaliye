@@ -60,7 +60,7 @@ class YazdirPencere(QDialog):
         db.set_ayar("varsayilan_yazici", secili.text())
         basarili = 0
         for yol in self.pdf_yollari:
-            if pdf_yazdir(yol):
+            if pdf_yazdir(yol, secili.text()):
                 basarili += 1
         if basarili:
             QMessageBox.information(

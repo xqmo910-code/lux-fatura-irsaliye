@@ -37,7 +37,8 @@ def _uc_basamak(n):
 
 
 def sayi_yaziya(n):
-    """Örn: 0 -> 'Sıfır', 1250 -> 'Bin İki Yüz Elli', 1000000 -> 'Bir Milyon'"""
+    """Örn: 0 -> 'Sıfır', 1250 -> 'Bin İki Yüz Elli', 1000000 -> 'Bir Milyon',
+    2500000000 -> 'İki Milyar Beş Yüz Milyon'"""
     try:
         n = int(round(float(n)))
     except (TypeError, ValueError):
@@ -47,8 +48,14 @@ def sayi_yaziya(n):
     if n < 0:
         return "Eksi " + sayi_yaziya(-n)
     parcalar = []
-    milyon, kalan = divmod(n, 1000000)
+    trilyon, kalan = divmod(n, 1000000000000)
+    milyar, kalan = divmod(kalan, 1000000000)
+    milyon, kalan = divmod(kalan, 1000000)
     binlik, kalan = divmod(kalan, 1000)
+    if trilyon:
+        parcalar.append(_uc_basamak(trilyon) + " Trilyon")
+    if milyar:
+        parcalar.append(_uc_basamak(milyar) + " Milyar")
     if milyon:
         parcalar.append(_uc_basamak(milyon) + " Milyon")
     if binlik:

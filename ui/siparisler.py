@@ -39,13 +39,27 @@ def _tarih_str(v):
 
 
 def _sayi(v):
-    """Excel hücresi -> sayı. '1.250,00' (Türkçe metin) ve 1250.0 (sayı) ikisini de anlar."""
+    """Excel hücresi -> sayı.
+    - Sayı hücresi (1250.0) -> aynen
+    - '1.250,00' (TR binlik nokta + ondalık virgül) -> 1250.00
+    - '250,50' / '18,5' (ondalık virgül) -> 250.50 / 18.5
+    - '250.50' (ondalık nokta, 2 hane) -> 250.50
+    - '1.250' (binlik nokta, 3 hane) -> 1250
+    """
     if v is None or v == "":
         return 0.0
     if isinstance(v, (int, float)):
         return float(v)
     s = str(v).strip().replace("₺", "").replace("%", "").replace("TL", "").strip()
-    s = s.replace(".", "").replace(",", ".")  # 1.250,00 -> 1250.00 ; 250,50 -> 250.50
+    if "," in s and "." in s:
+        s = s.replace(".", "").replace(",", ".")  # TR: 1.250,00
+    elif "," in s:
+        s = s.replace(",", ".")  # ondalık virgül: 250,50 / 18,5
+    elif "." in s:
+        parcalar = s.split(".")
+        if len(parcalar) == 2 and len(parcalar[1]) == 3 and parcalar[0].lstrip("-+" ).isdigit():
+            s = s.replace(".", "")  # binlik nokta: 1.250 -> 1250
+        # aksi halde ondalık nokta olarak bırak: 250.50 -> 250.50
     return float(s)
 
 
@@ -109,7 +123,11 @@ class SutunEslemeDialog(QDialog):
         ws = wb.active
         ws.append(SABLON_BASLIKLAR)
         ws.append(SABLON_ORNEK)
-        wb.save(yol)
+        try:
+            wb.save(yol)
+        except Exception as e:
+            QMessageBox.warning(self, "Şablon", f"Şablon kaydedilemedi: {e}")
+            return
         QMessageBox.information(self, "Şablon", "Şablon indirildi.")
 
 
@@ -268,9 +286,11 @@ class SiparislerWidget(QWidget):
         deger = self.sabit_kdv.text().strip().replace("%", "").replace(",", ".")
         if deger:
             try:
-                float(deger)
+                oran = float(deger)
+                if not (0 <= oran <= 50):
+                    raise ValueError
             except ValueError:
-                QMessageBox.warning(self, "Sabit KDV", "Sabit KDV sayı olmalı (örn. 10) veya boş bırakılmalı.")
+                QMessageBox.warning(self, "Sabit KDV", "Sabit KDV 0-50 arasında sayı olmalı (örn. 10) veya boş bırakılmalı.")
                 return
         db.set_ayar("sabit_kdv", deger)
 
@@ -356,9 +376,18 @@ class SiparislerWidget(QWidget):
         for row, s in enumerate(kayitlar):
             sid = s["id"]
             self._satir_id.append(sid)
-            adet = int(s.get("adet") or 0)
-            fiyat = float(s.get("birim_fiyat") or 0)
-            kdv = float(s.get("kdv_orani") or 1)
+            try:
+                adet = int(float(s.get("adet") or 0))
+            except (TypeError, ValueError):
+                adet = 0
+            try:
+                fiyat = float(s.get("birim_fiyat") or 0)
+            except (TypeError, ValueError):
+                fiyat = 0.0
+            try:
+                kdv = float(s.get("kdv_orani") or 1)
+            except (TypeError, ValueError):
+                kdv = 1.0
             secim = QTableWidgetItem()
             secim.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
             secim.setCheckState(Qt.CheckState.Checked if sid in self._secili_ids else Qt.CheckState.Unchecked)

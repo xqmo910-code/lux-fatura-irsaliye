@@ -112,25 +112,32 @@ class BelgeBasWidget(QWidget):
         hedef_klasor = PDF_OUTPUT / f"{simdi.year:04d}" / f"{simdi.month:02d}"
         hedef_klasor.mkdir(parents=True, exist_ok=True)
         olusan = []
+        hatalar = []
         for s in self.siparisler:
-            ad = _dosya_adi(s.get("siparis_no", "siparis"))
-            if self.kart_fatura.secili:
-                belge_no = db.next_belge_no("FTR", simdi.year)
-                yol = hedef_klasor / f"{ad}_fatura.pdf"
-                uret_fatura(s, firma, yol, belge_no=belge_no)
-                db.add_belge_log(s.get("siparis_no", ""), "Fatura", belge_no, yol)
-                olusan.append(str(yol))
-                xml_yol = hedef_klasor / f"{ad}_fatura.xml"
-                uret_ubl(s, firma, xml_yol, belge_no=belge_no)
-                db.add_belge_log(s.get("siparis_no", ""), "Fatura XML", belge_no, xml_yol)
-            if self.kart_irsaliye.secili:
-                belge_no = db.next_belge_no("IRS", simdi.year)
-                yol = hedef_klasor / f"{ad}_irsaliye.pdf"
-                uret_irsaliye(s, firma, yol, belge_no=belge_no)
-                db.add_belge_log(s.get("siparis_no", ""), "İrsaliye", belge_no, yol)
-                olusan.append(str(yol))
-            if s.get("id"):
-                db.update_durum(s["id"], "Basıldı")
+            try:
+                ad = _dosya_adi(s.get("siparis_no", "siparis"))
+                if self.kart_fatura.secili:
+                    belge_no = db.next_belge_no("FTR", simdi.year)
+                    yol = hedef_klasor / f"{ad}_fatura.pdf"
+                    uret_fatura(s, firma, yol, belge_no=belge_no)
+                    db.add_belge_log(s.get("siparis_no", ""), "Fatura", belge_no, yol)
+                    olusan.append(str(yol))
+                    xml_yol = hedef_klasor / f"{ad}_fatura.xml"
+                    uret_ubl(s, firma, xml_yol, belge_no=belge_no)
+                    db.add_belge_log(s.get("siparis_no", ""), "Fatura XML", belge_no, xml_yol)
+                if self.kart_irsaliye.secili:
+                    belge_no = db.next_belge_no("IRS", simdi.year)
+                    yol = hedef_klasor / f"{ad}_irsaliye.pdf"
+                    uret_irsaliye(s, firma, yol, belge_no=belge_no)
+                    db.add_belge_log(s.get("siparis_no", ""), "İrsaliye", belge_no, yol)
+                    olusan.append(str(yol))
+                if s.get("id"):
+                    db.update_durum(s["id"], "Basıldı")
+            except Exception as e:
+                hatalar.append(f"{s.get('siparis_no', '?')}: {e}")
+        if hatalar:
+            QMessageBox.warning(self, "Bazı Belgeler Oluşmadı",
+                                "\n".join(hatalar[:5]) + (f"\n... (+{len(hatalar)-5} daha)" if len(hatalar) > 5 else ""))
         self._basari_dialog(len(olusan), hedef_klasor, olusan)
 
     def _basari_dialog(self, adet, klasor, pdf_yollari):
