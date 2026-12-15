@@ -52,6 +52,17 @@ def _dosya_adi(siparis_no):
     return re.sub(r"[^0-9A-Za-zçÇğĞıİöÖşŞüÜ\-_]", "_", str(siparis_no))
 
 
+def _bos_yol(yol):
+    """Dosya varsa üzerine yazma: _2, _3... ekler."""
+    if not yol.exists():
+        return yol
+    stem, suf = yol.stem, yol.suffix
+    i = 2
+    while (yol.parent / f"{stem}_{i}{suf}").exists():
+        i += 1
+    return yol.parent / f"{stem}_{i}{suf}"
+
+
 def _klasor_ac(yol):
     """Windows: Explorer ile klasörü açar."""
     os.startfile(str(yol))
@@ -118,16 +129,16 @@ class BelgeBasWidget(QWidget):
                 ad = _dosya_adi(s.get("siparis_no", "siparis"))
                 if self.kart_fatura.secili:
                     belge_no = db.next_belge_no("FTR", simdi.year)
-                    yol = hedef_klasor / f"{ad}_fatura.pdf"
+                    yol = _bos_yol(hedef_klasor / f"{ad}_fatura.pdf")
                     uret_fatura(s, firma, yol, belge_no=belge_no)
                     db.add_belge_log(s.get("siparis_no", ""), "Fatura", belge_no, yol)
                     olusan.append(str(yol))
-                    xml_yol = hedef_klasor / f"{ad}_fatura.xml"
+                    xml_yol = _bos_yol(hedef_klasor / f"{ad}_fatura.xml")
                     uret_ubl(s, firma, xml_yol, belge_no=belge_no)
                     db.add_belge_log(s.get("siparis_no", ""), "Fatura XML", belge_no, xml_yol)
                 if self.kart_irsaliye.secili:
                     belge_no = db.next_belge_no("IRS", simdi.year)
-                    yol = hedef_klasor / f"{ad}_irsaliye.pdf"
+                    yol = _bos_yol(hedef_klasor / f"{ad}_irsaliye.pdf")
                     uret_irsaliye(s, firma, yol, belge_no=belge_no)
                     db.add_belge_log(s.get("siparis_no", ""), "İrsaliye", belge_no, yol)
                     olusan.append(str(yol))

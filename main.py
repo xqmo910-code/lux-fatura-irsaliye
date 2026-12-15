@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtWidgets import QApplication, QDialog, QMessageBox
 
 from core import db, lisans
 from core.paths import ensure_dirs
@@ -27,13 +27,15 @@ def main():
         if izin:
             break
         dlg = LisansDialog()
-        dlg.exec()
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            sys.exit(0)  # kullanıcı Kapat'a bastı: programdan çık
         if not lisans.lisans_gecerli_mi():
             QMessageBox.information(None, "Lisans", mesaj or "Devam etmek için geçerli bir lisans anahtarı kaydetmelisin.")
     # 2) Firma sihirbazı: firma kaydı yoksa Kaydetmeden devam edilemez.
     while not db.firma_complete():
         dlg = FirmaDialog()
-        dlg.exec()
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            sys.exit(0)  # kullanıcı Kapat'a bastı: programdan çık
         if not db.firma_complete():
             QMessageBox.information(None, "Firma Bilgileri", "Devam etmek için firma bilgilerini kaydetmelisin.")
     pencere = MainWindow()

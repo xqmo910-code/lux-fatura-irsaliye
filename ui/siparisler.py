@@ -69,6 +69,14 @@ def _siparis_no_str(v):
     return str(v).strip() if v is not None else ""
 
 
+def _vergi_no_str(v):
+    """Vergi No: sayı hücresindeki baştaki sıfır kaybını 10 haneye tamamlar."""
+    s = _siparis_no_str(v)
+    if s.isdigit() and len(s) < 10:
+        s = s.zfill(10)
+    return s
+
+
 class SutunEslemeDialog(QDialog):
     def __init__(self, basliklar, parent=None):
         super().__init__(parent)
@@ -83,11 +91,20 @@ class SutunEslemeDialog(QDialog):
             combo.addItem("— Yok —", None)
             for i, b in enumerate(basliklar):
                 combo.addItem(str(b) if b is not None else f"Sütun {i+1}", i)
-            # otomatik tahmin: başlık benzerliği
+            # otomatik tahmin: önce tam eşleşme, sonra bulanık (içerme)
+            secildi = -1
             for i, b in enumerate(basliklar):
                 if b and _norm(b) == _norm(ad):
-                    combo.setCurrentIndex(i + 1)
+                    secildi = i
                     break
+            if secildi < 0:
+                for i, b in enumerate(basliklar):
+                    nb, na = _norm(b), _norm(ad)
+                    if nb and na and (na in nb or nb in na):
+                        secildi = i
+                        break
+            if secildi >= 0:
+                combo.setCurrentIndex(secildi + 1)
             self.combolar[alan] = combo
             form.addRow(ad + ":", combo)
         layout.addLayout(form)
@@ -404,7 +421,7 @@ class SiparislerWidget(QWidget):
         self.tablo.blockSignals(False)
 
     def _excel_yukle(self):
-        yol, _ = QFileDialog.getOpenFileName(self, "Excel Seç", "", "Excel (*.xlsx)")
+        yol, _ = QFileDialog.getOpenFileName(self, "Excel Seç", "", "Excel (*.xlsx *.xlsm)")
         if not yol:
             return
         try:
@@ -413,12 +430,26 @@ class SiparislerWidget(QWidget):
         except Exception as e:
             QMessageBox.warning(self, "Hata", f"Excel açılamadı: {e}")
             return
-        ws = wb.active
-        satirlar = list(ws.iter_rows(values_only=True))
-        if not satirlar:
+        # Tüm sayfaları oku; başlık satırını ilk 5 satırda ara (bilinen alanlarla eşleşen)
+        sayfalar = []
+        for ws in wb.worksheets:
+            satirlar = list(ws.iter_rows(values_only=True))
+            if satirlar:
+                sayfalar.append(satirlar)
+        if not sayfalar:
             QMessageBox.information(self, "Excel", "Excel boş.")
             return
-        basliklar = list(satirlar[0])
+        basliklar, baslik_satir = None, 0
+        for satirlar in sayfalar:
+            for idx, satir in enumerate(satirlar[:5]):
+                eslesen = sum(1 for b in satir if b and any(_norm(b) == _norm(ad) or _norm(ad) in _norm(b) for _a, ad in ALANLAR))
+                if eslesen >= 2:
+                    basliklar, baslik_satir = list(satir), idx
+                    break
+            if basliklar:
+                break
+        if basliklar is None:
+            basliklar, baslik_satir = list(sayfalar[0][0]), 0
         dlg = SutunEslemeDialog(basliklar, self)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
@@ -426,40 +457,41 @@ class SiparislerWidget(QWidget):
         toplu = []
         atlanan = 0
         damga = datetime.now().strftime("%Y%m%d%H%M%S")
-        for i, satir in enumerate(satirlar[1:], start=1):
-            if satir is None or all(v is None or str(v).strip() == "" for v in satir):
-                continue
-            def al(alan):
-                idx = esleme.get(alan)
-                return satir[idx] if idx is not None and idx < len(satir) else None
-            try:
-                siparis = {
-                    "siparis_no": _siparis_no_str(al("siparis_no")),
-                    "tarih": _tarih_str(al("tarih")),
-                    "urun_adi": str(al("urun_adi")).strip() if al("urun_adi") is not None else "",
-                    "adet": int(_sayi(al("adet"))),
-                    "birim_fiyat": _sayi(al("birim_fiyat")),
-                    "kdv_orani": 1.0,
-                    "kdv_hata": "",
-                    "musteri_ad": str(al("musteri_ad")).strip() if al("musteri_ad") is not None else "",
-                    "vergi_no": _siparis_no_str(al("vergi_no")),
-                    "musteri_adres": str(al("musteri_adres")).strip() if al("musteri_adres") is not None else "",
-                    "musteri_telefon": _siparis_no_str(al("musteri_telefon")),
-                }
-            except ValueError:
-                atlanan += 1  # sayı bozuk satırı atla, import dursun diye değil
-                continue
-            # KDV çöz: boş/eksik -> %1 (hata yok); anlaşılamaz/aralık dışı -> hatalı işaretle
-            ham_kdv = al("kdv_orani") if esleme.get("kdv_orani") is not None else None
-            oran, hata = kdv_coz(ham_kdv)
-            if hata:
-                siparis["kdv_hata"] = KDV_HATA
-                siparis["kdv_orani"] = 1.0
-            else:
-                siparis["kdv_orani"] = oran
-            if not siparis["siparis_no"]:
-                siparis["siparis_no"] = f"EXCEL-{damga}-{i}"  # şablonda Sipariş No yoksa otomatik
-            toplu.append(siparis)
+        for sayfa_no, satirlar in enumerate(sayfalar):
+            for i, satir in enumerate(satirlar[baslik_satir + 1:], start=1):
+                if satir is None or all(v is None or str(v).strip() == "" for v in satir):
+                    continue
+                def al(alan):
+                    idx = esleme.get(alan)
+                    return satir[idx] if idx is not None and idx < len(satir) else None
+                try:
+                    siparis = {
+                        "siparis_no": _siparis_no_str(al("siparis_no")),
+                        "tarih": _tarih_str(al("tarih")),
+                        "urun_adi": str(al("urun_adi")).strip() if al("urun_adi") is not None else "",
+                        "adet": int(_sayi(al("adet"))),
+                        "birim_fiyat": _sayi(al("birim_fiyat")),
+                        "kdv_orani": 1.0,
+                        "kdv_hata": "",
+                        "musteri_ad": str(al("musteri_ad")).strip() if al("musteri_ad") is not None else "",
+                        "vergi_no": _vergi_no_str(al("vergi_no")),
+                        "musteri_adres": str(al("musteri_adres")).strip() if al("musteri_adres") is not None else "",
+                        "musteri_telefon": _siparis_no_str(al("musteri_telefon")),
+                    }
+                except ValueError:
+                    atlanan += 1  # sayı bozuk satırı atla, import dursun diye değil
+                    continue
+                # KDV çöz: boş/eksik -> %1 (hata yok); anlaşılamaz/aralık dışı -> hatalı işaretle
+                ham_kdv = al("kdv_orani") if esleme.get("kdv_orani") is not None else None
+                oran, hata = kdv_coz(ham_kdv)
+                if hata:
+                    siparis["kdv_hata"] = KDV_HATA
+                    siparis["kdv_orani"] = 1.0
+                else:
+                    siparis["kdv_orani"] = oran
+                if not siparis["siparis_no"]:
+                    siparis["siparis_no"] = f"EXCEL-{damga}-{i}"  # şablonda Sipariş No yoksa otomatik
+                toplu.append(siparis)
         eklenen = db.add_siparisler(toplu)  # tek transaction (dev Excel'lerde hızlı)
         self.tazele()
         mesaj = f"{eklenen} sipariş yüklendi."

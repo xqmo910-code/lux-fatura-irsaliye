@@ -79,11 +79,12 @@ def yaziyle_toplam(tutar):
 
 
 def para_yaz(tutar):
-    """Türkçe para biçimi: 1.250,00 ₺"""
+    """Türkçe para biçimi: 1.250,00 ₺ (Decimal/float ikisini de anlar)"""
+    from decimal import Decimal
     try:
-        tutar = float(tutar or 0)
-    except (TypeError, ValueError):
-        tutar = 0.0
+        tutar = Decimal(str(tutar)) if tutar is not None else Decimal("0")
+    except Exception:
+        tutar = Decimal("0")
     s = f"{tutar:,.2f}"  # 1,250.00
     s = s.replace(",", "X").replace(".", ",").replace("X", ".")
     return f"{s} ₺"

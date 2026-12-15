@@ -79,10 +79,14 @@ def _bitis_tarihi(bitis):
 
 
 # --- Önbellek (bir kez gir, sonra sorma) ---
+OFFLINE_TOLERANS_GUN = 7  # çevrimdışıyken son başarılı kontrolden sonra izin
+
+
 def lisans_kaydet(anahtar, bitis, hwid=None):
     db.set_ayar("lisans_anahtar", (anahtar or "").strip().upper())
     db.set_ayar("lisans_bitis", str(bitis or ""))
     db.set_ayar("lisans_hwid", hwid or hwid_uret())
+    db.set_ayar("lisans_son_kontrol", datetime.now().strftime("%Y-%m-%d"))
 
 
 def lisans_cache():
@@ -104,8 +108,9 @@ def lisans_gecerli_mi():
 def giris_kontrolu():
     """Program açılışında çağrılır. (izin, mesaj) döner.
     - Önbellek yoksa/süresi dolmuşsa: izin yok (lisans penceresi açılır)
-    - Önbellek geçerliyse: çevrimiçi yeniden doğrula; geçersizse izin yok,
-      çevrimdışıysa önbelleğe güven (süre dolmadıysa gir)."""
+    - Çevrimiçi geçersizse: izin yok
+    - Çevrimdışı/sunucu hatası: son başarılı kontrolden beri 7 günden az
+      geçtiyse önbelleğe güven (izin), geçtti ise izin yok (fail-closed)."""
     if not lisans_gecerli_mi():
         return False, "Lisans gerekli."
     cache = lisans_cache()
@@ -113,9 +118,17 @@ def giris_kontrolu():
     if sonuc["sonuc"] == "valid":
         if sonuc["bitis"]:
             lisans_kaydet(cache["anahtar"], sonuc["bitis"], cache["hwid"])
+        else:
+            db.set_ayar("lisans_son_kontrol", datetime.now().strftime("%Y-%m-%d"))
         return True, "Lisans geçerli."
     if sonuc["sonuc"] == "invalid":
         return False, sonuc["mesaj"]
-    if sonuc["sonuc"] == "cevrimdisi":
-        return True, "Çevrimdışı; kayıtlı lisans süreniz dolmadı."
-    return True, "Sunucu hatası; kayıtlı lisans süreniz dolmadı."  # error: önbelleğe güven
+    # cevrimdisi / error: fail-closed (7 gün tolerans)
+    son = db.get_ayar("lisans_son_kontrol", "")
+    try:
+        son_tarih = datetime.strptime(son, "%Y-%m-%d")
+        if (datetime.now() - son_tarih).days <= OFFLINE_TOLERANS_GUN:
+            return True, "Çevrimdışı; kayıtlı lisans süreniz dolmadı."
+    except ValueError:
+        pass
+    return False, "Sunucuya ulaşılamadı ve son lisans kontrolü 7 günden eski. İnternet bağlantınızı kontrol edin."

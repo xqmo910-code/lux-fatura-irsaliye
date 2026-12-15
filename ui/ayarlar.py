@@ -118,10 +118,16 @@ class FirmaDialog(QDialog):
         layout.addWidget(QLabel("Başlamak için firma bilgilerini yaz."))
         self.form = FirmaForm()
         layout.addWidget(self.form)
+        satir = QHBoxLayout()
         btn = QPushButton("Kaydet")
         btn.setMinimumHeight(48)
         btn.clicked.connect(self._kaydet)
-        layout.addWidget(btn)
+        kapat = QPushButton("Kapat")
+        kapat.setMinimumHeight(48)
+        kapat.clicked.connect(self.reject)
+        satir.addWidget(btn)
+        satir.addWidget(kapat)
+        layout.addLayout(satir)
         self.setLayout(layout)
 
     def _kaydet(self):

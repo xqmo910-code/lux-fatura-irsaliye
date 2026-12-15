@@ -9,9 +9,11 @@ Kurallar:
   "KDV oranı anlaşılamadı, kontrol et" hatası.
 - Hesap: net = tutar / (1 + oran/100), kdv = tutar - net.
 """
+from decimal import Decimal, ROUND_HALF_UP
 
 VARSAYILAN_KDV = 1.0
 KDV_HATA = "KDV oranı anlaşılamadı, kontrol et"
+_KURUS = Decimal("0.01")
 
 
 def kdv_coz(deger):
@@ -52,12 +54,15 @@ def etkin_oran(siparis, sabit_kdv=""):
 
 
 def hesapla(tutar, oran):
-    """(net, kdv) döner: net = tutar / (1 + oran/100), kdv = tutar - net.
-    Oran 0-50 dışındaysa kırpılır (sıfıra bölme koruması)."""
+    """(net, kdv) Decimal döner: net = tutar / (1 + oran/100), kdv = tutar - net.
+    Oran 0-50 dışındaysa kırpılır (sıfıra bölme koruması). Para Decimal ile
+    hesaplanır, kuruşa yuvarlanır (float birikim hatası yok)."""
     try:
-        oran = float(oran)
-    except (TypeError, ValueError):
-        oran = VARSAYILAN_KDV
-    oran = max(0.0, min(50.0, oran))
-    net = tutar / (1 + oran / 100)
-    return net, tutar - net
+        oran_d = Decimal(str(oran))
+    except Exception:
+        oran_d = Decimal(str(VARSAYILAN_KDV))
+    oran_d = max(Decimal("0"), min(Decimal("50"), oran_d))
+    tutar_d = Decimal(str(tutar))
+    net = (tutar_d / (Decimal("1") + oran_d / Decimal("100"))).quantize(_KURUS, rounding=ROUND_HALF_UP)
+    kdv = (tutar_d - net).quantize(_KURUS, rounding=ROUND_HALF_UP)
+    return net, kdv
