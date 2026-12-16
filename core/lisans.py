@@ -82,9 +82,14 @@ def _bitis_tarihi(bitis):
 OFFLINE_TOLERANS_GUN = 7  # çevrimdışıyken son başarılı kontrolden sonra izin
 
 
+SINIRSIZ = "sinirsiz"  # bitiş tarihi olmayan lisans işareti
+
+
 def lisans_kaydet(anahtar, bitis, hwid=None):
     db.set_ayar("lisans_anahtar", (anahtar or "").strip().upper())
-    db.set_ayar("lisans_bitis", str(bitis or ""))
+    # Bitiş tarihi yoksa/okunamıyorsa lisans SınıRSIZ sayılır (sonsuz döngü önlenir)
+    tarih = _bitis_tarihi(bitis)
+    db.set_ayar("lisans_bitis", tarih.strftime("%Y-%m-%d %H:%M:%S") if tarih else SINIRSIZ)
     db.set_ayar("lisans_hwid", hwid or hwid_uret())
     db.set_ayar("lisans_son_kontrol", datetime.now().strftime("%Y-%m-%d"))
 
@@ -99,9 +104,11 @@ def lisans_gecerli_mi():
     cache = lisans_cache()
     if not cache["anahtar"]:
         return False
+    if cache["bitis"] == SINIRSIZ:
+        return True  # süresiz lisans: her zaman geçerli
     bitis = _bitis_tarihi(cache["bitis"])
     if bitis is None:
-        return False  # tarih yok/anlaşılmaz -> yeniden doğrulama iste
+        return True  # tarih okunamadı -> süresiz say (sonsuz döngü yerine gir)
     return bitis > datetime.now()
 
 
@@ -116,10 +123,7 @@ def giris_kontrolu():
     cache = lisans_cache()
     sonuc = validate(cache["anahtar"], cache["hwid"] or hwid_uret())
     if sonuc["sonuc"] == "valid":
-        if sonuc["bitis"]:
-            lisans_kaydet(cache["anahtar"], sonuc["bitis"], cache["hwid"])
-        else:
-            db.set_ayar("lisans_son_kontrol", datetime.now().strftime("%Y-%m-%d"))
+        lisans_kaydet(cache["anahtar"], sonuc.get("bitis"), cache["hwid"])
         return True, "Lisans geçerli."
     if sonuc["sonuc"] == "invalid":
         return False, sonuc["mesaj"]

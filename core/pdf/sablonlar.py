@@ -157,6 +157,15 @@ def altbilgi(canvas, doc):
     canvas.restoreState()
 
 
+def metin_kacir(metin):
+    """Kullanıcı metnini ReportLab Paragraph için güvenli hale getirir.
+    & < > kaçırılır, satır sonu <br/> olur. Kullanıcı <b> vb. yazamaz."""
+    s = str(metin if metin is not None else "")
+    _amp = chr(38)  # &
+    s = s.replace(_amp, _amp + "amp;").replace("<", _amp + "lt;").replace(">", _amp + "gt;")
+    return s.replace("\n", "<br/>")
+
+
 def ust_bilgi(firma, belge_adi, st):
     """Üstte logo+firma (solda), belge adı (sağda). Flowable listesi döner."""
     sol = []
@@ -167,11 +176,11 @@ def ust_bilgi(firma, belge_adi, st):
         except Exception:
             pass
     unvan = firma.get("unvan") or ""
-    sol.append(Paragraph(f"<b>{unvan}</b>", st["kutu_baslik"]))
+    sol.append(Paragraph(f"<b>{metin_kacir(unvan)}</b>", st["kutu_baslik"]))
     for key in ("adres", "telefon", "email"):
         val = (firma.get(key) or "").strip()
         if val:
-            sol.append(Paragraph(val.replace("\n", "<br/>"), st["normal"]))
+            sol.append(Paragraph(metin_kacir(val), st["normal"]))
     tablo = Table([[sol, Paragraph(f"<b>{belge_adi}</b>", st["baslik"])]], colWidths=[120 * mm, 60 * mm])
     tablo.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -189,7 +198,7 @@ def urun_tablosu(siparis, st):
     veri = [
         [Paragraph("<b>Ürün Adı</b>", st["normal"]), Paragraph("<b>Adet</b>", st["normal"]),
          Paragraph("<b>Birim Fiyat</b>", st["normal"]), Paragraph("<b>Tutar</b>", st["normal"])],
-        [Paragraph(str(siparis.get("urun_adi") or ""), st["normal"]),
+        [Paragraph(metin_kacir(siparis.get("urun_adi")), st["normal"]),
          Paragraph(str(adet), st["normal"]),
          Paragraph(para_yaz(fiyat), st["normal"]),
          Paragraph(para_yaz(tutar), st["normal"])],
@@ -212,7 +221,7 @@ def kutu(baslik, satirlar, st, genislik=85 * mm):
     icerik = [Paragraph(f"<b>{baslik}</b>", st["kutu_baslik"])]
     for s in satirlar:
         if s:
-            icerik.append(Paragraph(str(s).replace("\n", "<br/>"), st["normal"]))
+            icerik.append(Paragraph(metin_kacir(s), st["normal"]))
     tablo = Table([[icerik]], colWidths=[genislik])
     tablo.setStyle(TableStyle([
         ("BOX", (0, 0), (-1, -1), 0.5, GRI),

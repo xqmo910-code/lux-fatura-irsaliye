@@ -24,7 +24,7 @@ python main.py
 
 > **SATICI (önemli):** `.exe` dağıtılmadan önce `core/lisans_config.py` içindeki `API_TOKEN` alanına Lisans Portalı'ndaki token yazılmalı (veya `LUX_LISANS_API_TOKEN` ortam değişkeni verilmeli). Token boşken lisans doğrulama çalışmaz. `USER_ID` ve `APP_NAME` ("LuxFatura") paneldeki kayıtla birebir aynı olmalı.
 
-Sonra firma bilgileri istenir (Vergi No 10 haneli olmalı, IBAN TR ile başlamalı). Kaydetmeden programa girilemez. Bilgiler sonra Ayarlar sekmesinden düzenlenebilir. Ayarlar'da "Birim fiyatlar KDV dahildir" kutusu işaretlemezsen fiyatlar KDV hariç sayılır.
+Sonra firma bilgileri istenir (Vergi No 10 haneli olmalı, IBAN TR ile başlamalı). Kaydetmeden programa girilemez. Bilgiler sonra Ayarlar sekmesinden düzenlenebilir. Fiyatlar KDV dahil kabul edilir; her siparişin KDV oranı Excel'deki "KDV Oranı" sütunundan gelir (boşsa %1). Siparişler ekranındaki "Sabit KDV" alanı doluysa tüm satırlar o oranla hesaplanır.
 
 ## Kullanım
 

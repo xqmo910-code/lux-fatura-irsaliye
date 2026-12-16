@@ -48,12 +48,16 @@ class LisansDialog(QDialog):
         layout.addLayout(sutun)
         self.setLayout(layout)
         self._thread = None
+        self._dogrulaniyor = False
 
     def _dogrula(self):
+        if self._dogrulaniyor:
+            return  # art arda basınca eski thread'i ezme (çökme koruması)
         anahtar = self.anahtar.text().strip().upper()
         if not lisans.lisans_format_ok(anahtar):
             self.durum.setText("Anahtar biçimi yanlış. Örnek: ABCD1234-EFGH5678-ABCD1234-EFGH5678")
             return
+        self._dogrulaniyor = True
         self.durum.setText("Doğrulanıyor... (internet bekleniyor)")
         self._thread = QThread(self)
         self._is = _Dogrulayici(anahtar)
@@ -64,8 +68,9 @@ class LisansDialog(QDialog):
         self._thread.start()
 
     def _sonuc(self, sonuc):
-        if sonuc["sonuc"] != "valid":
-            self.durum.setText(sonuc["mesaj"])
+        self._dogrulaniyor = False
+        if sonuc.get("sonuc") != "valid":
+            self.durum.setText(sonuc.get("mesaj", "Doğrulama başarısız."))
             return
-        lisans.lisans_kaydet(self.anahtar.text().strip().upper(), sonuc["bitis"])
+        lisans.lisans_kaydet(self.anahtar.text().strip().upper(), sonuc.get("bitis"))
         self.accept()

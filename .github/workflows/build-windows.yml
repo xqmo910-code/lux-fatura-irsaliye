@@ -26,7 +26,7 @@ jobs:
           if (-not $env:LUX_LISANS_API_TOKEN) { Write-Error "LUX_LISANS_API_TOKEN secret yok"; exit 1 }
           python -c "import pathlib; p=pathlib.Path('core/lisans_config.py'); p.write_text(p.read_text(encoding='utf-8').replace('BURAYA_API_TOKEN_YAZ', __import__('os').environ['LUX_LISANS_API_TOKEN']), encoding='utf-8')"
       - name: PyInstaller ile .exe üret
-        run: pyinstaller --onefile --windowed --name LuxFaturaIrsaliye --icon assets/icon.ico --add-data "assets/fonts;assets/fonts" main.py
+        run: pyinstaller --onefile --windowed --name LuxFaturaIrsaliye --icon assets/icon.ico --add-data "assets/fonts;assets/fonts" --add-data "assets/icon.ico;assets" main.py
       - name: Inno Setup ile kurulumcu uret
         run: |
           $ErrorActionPreference = 'Stop'

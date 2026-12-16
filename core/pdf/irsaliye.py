@@ -1,5 +1,4 @@
 """E-İrsaliye PDF'i (ReportLab)."""
-from datetime import datetime
 from pathlib import Path
 
 from reportlab.lib.pagesizes import A4
@@ -7,7 +6,19 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table
 
 from core import db
-from core.pdf.sablonlar import KENAR, altbilgi, kutu, stiller, urun_tablosu, ust_bilgi
+from core.pdf.sablonlar import KENAR, altbilgi, kutu, metin_kacir, stiller, urun_tablosu, ust_bilgi
+
+
+def _belge_tarihi(siparis):
+    """Sipariş tarihi varsa onu kullan, yoksa bugün."""
+    from datetime import datetime as _dt
+    ham = (siparis.get("tarih") or "").strip()
+    for fmt in ("%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return _dt.strptime(ham, fmt).strftime("%d.%m.%Y")
+        except ValueError:
+            continue
+    return _dt.now().strftime("%d.%m.%Y")
 
 
 def uret_irsaliye(siparis, firma, pdf_yolu, belge_no=None):
@@ -19,9 +30,9 @@ def uret_irsaliye(siparis, firma, pdf_yolu, belge_no=None):
                             topMargin=KENAR, bottomMargin=18 * mm)
     story = []
     story += ust_bilgi(firma, "E-İRSALİYE", st)
-    story.append(Paragraph(f"Belge No: <b>{belge_no}</b>", st["normal"]))
-    story.append(Paragraph(f"Sevk Tarihi: {datetime.now().strftime('%d.%m.%Y')}", st["normal"]))
-    story.append(Paragraph(f"Sipariş No: {siparis.get('siparis_no','')}", st["normal"]))
+    story.append(Paragraph(f"Belge No: <b>{metin_kacir(belge_no)}</b>", st["normal"]))
+    story.append(Paragraph(f"Sevk Tarihi: {_belge_tarihi(siparis)}", st["normal"]))
+    story.append(Paragraph(f"Sipariş No: {metin_kacir(siparis.get('siparis_no',''))}", st["normal"]))
     story.append(Spacer(1, 4 * mm))
     gonderici = kutu("Gönderici", [firma.get("unvan", ""), firma.get("adres", ""),
                                    (f"Vergi No: {firma.get('vergi_no','')}" if firma.get("vergi_no") else ""),

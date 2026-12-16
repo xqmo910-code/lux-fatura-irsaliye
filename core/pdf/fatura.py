@@ -9,8 +9,19 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 from core import db
 from core.kdv import etkin_oran, hesapla
-from core.pdf.sablonlar import (KENAR, altbilgi, kutu, para_yaz, stiller, urun_tablosu,
+from core.pdf.sablonlar import (KENAR, altbilgi, kutu, metin_kacir, para_yaz, stiller, urun_tablosu,
                                 ust_bilgi, yaziyle_toplam)
+
+
+def _belge_tarihi(siparis):
+    """Sipariş tarihi varsa onu kullan (geçmiş sipariş bugünden tarihlenmez), yoksa bugün."""
+    ham = (siparis.get("tarih") or "").strip()
+    for fmt in ("%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return datetime.strptime(ham, fmt).strftime("%d.%m.%Y")
+        except ValueError:
+            continue
+    return datetime.now().strftime("%d.%m.%Y")
 
 
 def uret_fatura(siparis, firma, pdf_yolu, belge_no=None):
@@ -22,9 +33,9 @@ def uret_fatura(siparis, firma, pdf_yolu, belge_no=None):
                             topMargin=KENAR, bottomMargin=18 * mm)
     story = []
     story += ust_bilgi(firma, "E-ARŞİV FATURA", st)
-    story.append(Paragraph(f"Belge No: <b>{belge_no}</b>", st["normal"]))
-    story.append(Paragraph(f"Tarih: {datetime.now().strftime('%d.%m.%Y')}", st["normal"]))
-    story.append(Paragraph(f"Sipariş No: {siparis.get('siparis_no','')}", st["normal"]))
+    story.append(Paragraph(f"Belge No: <b>{metin_kacir(belge_no)}</b>", st["normal"]))
+    story.append(Paragraph(f"Tarih: {_belge_tarihi(siparis)}", st["normal"]))
+    story.append(Paragraph(f"Sipariş No: {metin_kacir(siparis.get('siparis_no',''))}", st["normal"]))
     story.append(Spacer(1, 4 * mm))
     alici = kutu("Alıcı", [siparis.get("musteri_ad", ""), siparis.get("musteri_adres", ""),
                             (f"Vergi No: {siparis.get('vergi_no','')}" if siparis.get("vergi_no") else ""),

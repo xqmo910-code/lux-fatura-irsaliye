@@ -77,6 +77,15 @@ def _vergi_no_str(v):
     return s
 
 
+def _baslik_bul(satirlar):
+    """İlk 5 satırda başlık satırını bulur. Döner: (basliklar, satir_indeksi)."""
+    for idx, satir in enumerate(satirlar[:5]):
+        eslesen = sum(1 for b in satir if b and any(_norm(b) == _norm(ad) or _norm(ad) in _norm(b) for _a, ad in ALANLAR))
+        if eslesen >= 2:
+            return list(satir), idx
+    return (list(satirlar[0]) if satirlar else []), 0
+
+
 class SutunEslemeDialog(QDialog):
     def __init__(self, basliklar, parent=None):
         super().__init__(parent)
@@ -439,17 +448,7 @@ class SiparislerWidget(QWidget):
         if not sayfalar:
             QMessageBox.information(self, "Excel", "Excel boş.")
             return
-        basliklar, baslik_satir = None, 0
-        for satirlar in sayfalar:
-            for idx, satir in enumerate(satirlar[:5]):
-                eslesen = sum(1 for b in satir if b and any(_norm(b) == _norm(ad) or _norm(ad) in _norm(b) for _a, ad in ALANLAR))
-                if eslesen >= 2:
-                    basliklar, baslik_satir = list(satir), idx
-                    break
-            if basliklar:
-                break
-        if basliklar is None:
-            basliklar, baslik_satir = list(sayfalar[0][0]), 0
+        basliklar, _ = _baslik_bul(sayfalar[0])
         dlg = SutunEslemeDialog(basliklar, self)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
@@ -457,7 +456,10 @@ class SiparislerWidget(QWidget):
         toplu = []
         atlanan = 0
         damga = datetime.now().strftime("%Y%m%d%H%M%S")
+        sayac = 0  # tüm sayfalar için benzersiz otomatik sipariş no
         for sayfa_no, satirlar in enumerate(sayfalar):
+            # Her sayfanın kendi başlık satırı ayrı bulunur (çok sayfalı Excel)
+            _b, baslik_satir = _baslik_bul(satirlar)
             for i, satir in enumerate(satirlar[baslik_satir + 1:], start=1):
                 if satir is None or all(v is None or str(v).strip() == "" for v in satir):
                     continue
@@ -489,8 +491,9 @@ class SiparislerWidget(QWidget):
                     siparis["kdv_orani"] = 1.0
                 else:
                     siparis["kdv_orani"] = oran
+                sayac += 1
                 if not siparis["siparis_no"]:
-                    siparis["siparis_no"] = f"EXCEL-{damga}-{i}"  # şablonda Sipariş No yoksa otomatik
+                    siparis["siparis_no"] = f"EXCEL-{damga}-{sayfa_no+1}-{sayac}"  # benzersiz otomatik no
                 toplu.append(siparis)
         eklenen = db.add_siparisler(toplu)  # tek transaction (dev Excel'lerde hızlı)
         self.tazele()

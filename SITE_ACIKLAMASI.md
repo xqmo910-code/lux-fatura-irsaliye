@@ -35,7 +35,7 @@ Lux Fatura + İrsaliye, belgeyi PDF olarak üretir. Yazıştırmak için PDF'yi 
 - Satır bazlı KDV oranı: her ürün kendi KDV'siyle hesaplanır (boşsa %1)
 
 **KDV Oranı:**
-Her ürün kendi KDV oranıyla hesaplanır. Excel'deki "KDV Oranı" sütununa her satır için ayrı oran yazabilirsiniz (örn. %10, %20, %8). Sütun boş bırakılırsa %1 uygulanır. Siparişler ekranının üstündeki "Sabit KDV" alanına bir oran yazarsanız (örn. %10), tüm ürünler otomatik o oranla hesaplanır. KDV oranı anlaşılamazsa veya %50'den büyükse satır kırmızı işaretlenir ve "KDV oranı anlaşılamadı, kontrol et" uyarısı gösterilir. Her faturanın yanında GİB UBL 2.1 XML dosyası da oluşturulur.
+Her sipariş (tek ürün kalemi) kendi KDV oranıyla hesaplanır. Excel'deki "KDV Oranı" sütununa her satır için ayrı oran yazabilirsiniz (örn. %10, %20, %8). Sütun boş bırakılırsa %1 uygulanır. Siparişler ekranının üstündeki "Sabit KDV" alanına bir oran yazarsanız (örn. %10), tüm ürünler otomatik o oranla hesaplanır. KDV oranı anlaşılamazsa veya %50'den büyükse satır kırmızı işaretlenir ve "KDV oranı anlaşılamadı, kontrol et" uyarısı gösterilir. Her faturanın yanında GİB UBL 2.1 XML dosyası da oluşturulur.
 
 **Nasıl Çalışır:**
 1. Siparişleri yükleyin — Excel'den toplu veya tek tek manuel giriş

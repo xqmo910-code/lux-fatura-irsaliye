@@ -181,4 +181,5 @@ class AyarlarWidget(QWidget):
                 self.yazici_kutu.setCurrentIndex(self.yazici_kutu.count() - 1)
         from core import lisans as _lisans
         cache = _lisans.lisans_cache()
-        self.lisans_bilgi.setText(f"Lisans bitişi: {cache['bitis'] or '-'}")
+        bitis = cache['bitis']
+        self.lisans_bilgi.setText("Lisans: Sınırsız" if bitis == 'sinirsiz' else f"Lisans bitişi: {bitis or '-'}")
